@@ -5,34 +5,61 @@
   const LS_KEY = 'toban.project.v1', LS_ON = 'toban.persist';
   const $ = (s, el) => (el || document).querySelector(s);
   const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const state = { project: null, result: null, naive: null, tab: 'home', famFilter: '', viewFam: '', pending: null };
+  const state = { project: null, result: null, naive: null, tab: 'home', famFilter: '', viewFam: '', pending: null, edit: null };
 
   function emptyProject() {
     return { format: 'toban/1', name: '新しい当番表', settings: { siblingMode: 'family', minGapDays: 7, softGapDays: 28, historyWeight: 0.5, newFamilyHistory: 'mean' },
       families: [], dutyTypes: [{ id: 'hata', name: '旗当番', burden: 1, slots: 2, start: '07:40', end: '08:10', place: '' }], duties: [], rules: [] };
   }
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); }
-  function persistOn() { try { return localStorage.getItem(LS_ON) === '1'; } catch (e) { return false; } }
+  // 保存: 初期状態でこのPCのブラウザ（localStorage）に自動保存する。オフにもできる。JSONへの保存・読込は別にある。
+  const LS_BK = 'toban.lastbackup';
+  function lsOK() { try { localStorage.setItem('toban.t', '1'); localStorage.removeItem('toban.t'); return true; } catch (e) { return false; } }
+  function persistOn() { try { return localStorage.getItem(LS_ON) !== '0' && lsOK(); } catch (e) { return false; } }
+  function persistNow() {
+    if (state.volatile) return; // #demo など、開発用の起動では保存しない
+    try { if (persistOn() && state.project) localStorage.setItem(LS_KEY, JSON.stringify(state.project)); } catch (e) { toast('この端末に保存できませんでした。JSONに保存してください'); }
+    const el = $('#savestate'); if (el) el.textContent = persistOn() ? 'このPCに自動保存中' : '自動保存オフ（JSONに保存してください）';
+  }
+  /** 家庭・当番・ルール・設定を変えたとき: 作った当番表は古くなるので消す */
   function save() {
-    state.result = null; state.naive = null;
-    try { if (persistOn()) localStorage.setItem(LS_KEY, JSON.stringify(state.project)); } catch (e) { /* 保存できない環境 */ }
-    $('#savestate').textContent = persistOn() ? 'この端末に保存中' : '保存していません（JSONに保存できます）';
+    state.result = null; state.naive = null; state.edit = null;
+    if (state.project) delete state.project.schedule;
+    persistNow();
+  }
+  /** 当番表を作った・手直ししたとき: 当番表も一緒に保存する */
+  function saveSchedule() {
+    if (state.result) state.project.schedule = T.edit.toSchedule(state.result);
+    persistNow();
+  }
+  function ensureIds(p) {
+    let n = 0; const used = new Set((p.duties || []).map((d) => d.id).filter(Boolean));
+    (p.duties || []).forEach((d) => { if (!d.id) { let id; do { id = 'd' + String(++n).padStart(4, '0'); } while (used.has(id)); d.id = id; used.add(id); } });
+  }
+  function recompute() {
+    const r = state.result;
+    state.ev = T.metrics.evaluate(r); state.ex = T.metrics.explain(r, state.ev);
+    if (!state.naive) { state.naive = T.solver.naiveRotation(state.project); state.evNaive = T.metrics.evaluate(state.naive); }
   }
   function download(name, data, type) {
     const blob = data instanceof Blob ? data : new Blob([data], { type: type || 'application/octet-stream' });
     const url = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
-  function pickFile(accept, cb) {
-    const i = document.createElement('input'); i.type = 'file'; i.accept = accept;
-    i.onchange = () => { const f = i.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => cb(String(r.result), f.name); r.readAsText(f, 'utf-8'); };
-    i.click();
-  }
+  /** 画面に常にある <input type=file>（#f-json など）を開く。読み込みは change で行う */
+  function pickFile(id) { const i = $('#' + id); i.value = ''; i.click(); }
+  function readFile(file, as, cb) { const r = new FileReader(); r.onload = () => cb(r.result, file.name); as === 'text' ? r.readAsText(file, 'utf-8') : r.readAsArrayBuffer(file); }
   const list = (s) => String(s || '').split(/[,、，;；\s]+/).map((x) => x.trim()).filter(Boolean);
   const typeName = (id) => { const t = (state.project.dutyTypes || []).find((x) => x.id === id); return t ? t.name : id; };
 
   // ================= はじめに =================
+  function backupNote() {
+    let t = null; try { t = localStorage.getItem(LS_BK); } catch (e) { /* */ }
+    if (!lsOK()) return '<br><b class="err">このブラウザでは自動保存できません（プライベートモードなど）。必ずJSONに保存してください。</b>';
+    if (!t) return '<br>まだJSONに保存していません。大事なデータは1度保存しておくと安心です。';
+    return '<br>最後にJSONへ保存した日: ' + esc(t) + '。';
+  }
   function renderHome() {
     const p = state.project;
     return `
@@ -42,9 +69,10 @@
   <div class="row noprint" style="margin-top:10px">
     <button class="btn main" data-act="demo">デモを開く（架空の60家庭）</button>
     <button class="btn" data-act="new">新しく作る</button>
-    <button class="btn" data-act="open">JSONを開く</button>
-    <button class="btn" data-act="savejson" ${p ? '' : 'disabled'}>JSONに保存</button>
+    <button class="btn" data-act="open">ファイルから読み込む（JSON）</button>
+    <button class="btn" data-act="savejson" ${p ? '' : 'disabled'}>ファイルに保存（JSON）</button>
   </div>
+  <p class="mute small">入力したデータは、このPCのブラウザの中に自動で保存されます。バックアップや別のPCへの引っ越しには「ファイルに保存」でJSONを作り、別のPCで「読み込む」を使います。${backupNote()}</p>
   ${p ? `<p class="mute">いま開いているもの: <b>${esc(p.name)}</b>（家庭 ${p.families.length}・当番 ${p.duties.length}・ルール ${(p.rules || []).length}）</p>
   <label>この当番表の名前<input data-bind="name" value="${esc(p.name)}"></label>` : ''}
 </section>
@@ -58,15 +86,16 @@
 </section>
 <section class="card">
   <h2>個人情報について</h2>
-  <p>このページは<b>外部と一切通信しません</b>（ブラウザの機能で通信そのものを禁止しています）。入れた名簿はこの端末のメモリの中だけにあり、どこにも送られません。</p>
+  <p>このアプリは<b>外部と一切通信しません</b>（ブラウザの機能で通信そのものを禁止しています）。入れた名簿はこのPCの中だけにあり、どこにも送られません。</p>
   <ul class="small">
     <li>名前は名簿上の呼び名（名字だけ、番号など）で足ります。住所・電話番号は入れる欄がありません。</li>
+    <li>保存したJSONや書き出したExcel・iCalには名簿の情報が入っています。USBメモリやクラウドに置くときは、名簿と同じ扱いにしてください（パスワード付きの場所に置く、不要になったら消す）。</li>
     <li>免除・軽減は<b>区分だけ</b>を選びます。病気や障害などの詳しい事情は書かないでください。個人情報保護委員会は、要配慮個人情報を取得する場合は「本人の同意を得る必要があります」としています。</li>
     <li>PTA・子ども会も、名簿を活動に使えば個人情報保護法の「個人情報取扱事業者」に当たります。名簿の利用目的を決めて本人に伝え、データはパスワード等で守ってください（個人情報保護委員会「公立学校とＰＴＡの間で個人情報のやり取りをするためのポイント」）。</li>
   </ul>
   <div class="row noprint">
-    <label class="chk"><input type="checkbox" data-act="persist" ${persistOn() ? 'checked' : ''}> この端末のブラウザに保存する（共用の端末ではオフに）</label>
-    <button class="btn danger small" data-act="wipe">この端末のデータを全部消す</button>
+    <label class="chk"><input type="checkbox" data-act="persist" ${persistOn() ? 'checked' : ''}> このPCのブラウザに自動保存する（共用のPCではオフに）</label>
+    <button class="btn danger small" data-act="wipe">このPCに保存したデータを全部消す</button>
   </div>
 </section>`;
   }
@@ -178,11 +207,13 @@ ${p.families.length === 0 ? '<section class="card"><p class="mute">まだ家庭�
     <span>第<select id="g-n">${[1, 2, 3, 4].map((n) => `<option ${n === 2 ? 'selected' : ''}>${n}</option>`).join('')}</select>（「毎月 第n」のときは、チェックした最初の曜日を使います）</span></p>
   <label>除く日（1行に1つ。期間は「2027-07-21~2027-08-31」）<textarea id="g-ex" rows="3">2027-07-21~2027-08-31
 2027-12-25~2028-01-07</textarea></label>
-  <label class="chk"><input type="checkbox" id="g-hol" checked> 国民の祝日を除く（2027年4月〜2028年2月の分を内蔵）</label>
+  <label class="chk"><input type="checkbox" id="g-hol" checked> 国民の祝日を除く（下の「祝日データ」を使います）</label>
+  <p class="small err" id="g-warn">${holWarn()}</p>
   <div class="row" style="margin-top:8px"><button class="btn main" data-act="gen">この条件で日程を追加</button></div>
   <h3>1日だけの行事を追加</h3>
   <div class="row"><select id="e-type">${opts}</select><input id="e-date" type="date"><input id="e-slots" type="number" min="1" placeholder="人数（空欄=種類の人数）" style="width:11em"><button class="btn" data-act="addevent">追加</button></div>
 </section>
+${renderHolidays()}
 <section class="card">
   <h2>日程（${p.duties.length}件）</h2>
   ${p.duties.length ? '<button class="btn danger small noprint" data-act="clearduties">日程を全部消す</button>' : '<p class="mute">まだ日程がありません。</p>'}
@@ -191,6 +222,39 @@ ${p.families.length === 0 ? '<section class="card"><p class="mute">まだ家庭�
     ${byMonth[mo].sort((a, b) => a.d.date.localeCompare(b.d.date)).map(({ d, i }) => `<div class="row small" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0"><span>${U.fmtDate(d.date)} ${esc(typeName(d.type))}${d.slots ? '（' + d.slots + '人）' : ''}</span><button class="btn small danger" data-act="delduty" data-i="${i}" aria-label="削除">×</button></div>`).join('')}
   </div></details>`).join('')}
 </section>`;
+  }
+  // ---- 祝日データ ----
+  function holWarn() {
+    const from = ($('#g-from') && $('#g-from').value) || '2027-04-08', to = ($('#g-to') && $('#g-to').value) || '2028-03-17';
+    if ($('#g-hol') && !$('#g-hol').checked) return '';
+    if (!U.isValidDate(from) || !U.isValidDate(to)) return '';
+    const miss = T.holidays.between(T.holidays.current(), from, to).missingYears;
+    return miss.length ? '⚠ ' + miss.join('・') + '年の祝日データがありません（祝日を除けません）。下の「祝日データ」で更新してください。' : '';
+  }
+  function renderHolidays() {
+    const d = T.holidays.current(), t = T.holidays.describe(d);
+    return `<section class="card noprint" id="holcard">
+  <h2>祝日データ</h2>
+  <p class="small">出典: 内閣府「国民の祝日について」（<a href="${T.holidays.SOURCE_URL}" target="_blank" rel="noopener noreferrer">syukujitsu.csv</a>）。使っているデータは <b>${d.minYear}〜${d.maxYear}年</b> 分です。</p>
+  <p class="small mute">${esc(t.bundled)}<br>${esc(t.cache)}</p>
+  <details ${d.maxYear < new Date().getFullYear() + 1 ? 'open' : ''}><summary class="small"><b>祝日データを更新する</b>（新しい年の分が出たとき。年に1回ほど）</summary>
+    <ol class="small">
+      <li><a href="${T.holidays.SOURCE_URL}" target="_blank" rel="noopener noreferrer">内閣府の祝日CSVを開く</a>（ダウンロードされます。されないときは、表示された内容を全部コピーして下の欄に貼れます）</li>
+      <li>ダウンロードした <code>syukujitsu.csv</code> をこの枠にドラッグするか、<button class="btn small" data-act="pickhol">ファイルを選ぶ</button></li>
+    </ol>
+    <div id="holdrop" class="note" style="text-align:center;padding:18px">ここに syukujitsu.csv をドロップ</div>
+    <label style="margin-top:6px">または、CSVの内容を貼り付け<textarea id="holpaste" rows="3" placeholder="国民の祝日・休日月日,国民の祝日・休日名称&#10;2028/1/1,元日 …"></textarea></label>
+    <div class="row"><button class="btn small" data-act="holpaste">貼り付けた内容を取り込む</button><button class="btn small danger" data-act="holclear" ${d.cache ? '' : 'disabled'}>取り込んだデータを消す</button></div>
+    <p class="mute small">このアプリは自分でインターネットにつながりません。内閣府のサーバーは他のサイト（ファイルから開いたページを含む）からの読み込みを許可していないため、取り込みはこのように手動です。取り込んだデータはこのPCのブラウザに保存され、同梱データより新しい年があればそちらを使います。</p>
+  </details>
+</section>`;
+  }
+  function importHolidays(data) {
+    try {
+      const parsed = T.holidays.parseCSV(data); T.holidays.saveCache(parsed);
+      toast('祝日データを取り込みました（' + parsed.rows.length + '件、' + parsed.minYear + '〜' + parsed.maxYear + '年）');
+      const card = $('#holcard'); if (card) { card.outerHTML = renderHolidays().replace('<details ', '<details open '); const w = $('#g-warn'); if (w) w.textContent = holWarn(); } else render();
+    } catch (e) { toast(e.message); }
   }
   function onTypeInput(el) {
     const det = el.closest('[data-ti]'); if (!det) return;
@@ -255,6 +319,7 @@ ${p.families.length === 0 ? '<section class="card"><p class="mute">まだ家庭�
     <label>同じ家庭の当番の間を最低何日あけるか<input data-sk="minGapDays" type="number" min="0" value="${s.minGapDays}"></label>
     <label>これより近いとなるべく避ける（日）<input data-sk="softGapDays" type="number" min="0" value="${s.softGapDays}"></label>
     <label>前年度の負担を何%引き継ぐか<input data-sk="historyWeight" type="number" min="0" max="100" step="10" value="${Math.round(s.historyWeight * 100)}"></label>
+    <label>当番の間をあける強さ（大きいほど、続けて当番になりにくい）<select data-sk="gapWeight">${[[1, '弱い'], [3, 'ふつう'], [6, '強い（初期値）'], [10, 'とても強い']].map(([v, t]) => `<option value="${v}" ${Number(s.gapWeight) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label>前年度の記録がない家庭<select data-sk="newFamilyHistory"><option value="mean" ${s.newFamilyHistory === 'mean' ? 'selected' : ''}>平均とみなす</option><option value="zero" ${s.newFamilyHistory === 'zero' ? 'selected' : ''}>0とみなす</option></select></label>
   </div>
   <h3>免除・軽減の区分ごとの係数（団体で決めてください）</h3>
@@ -324,7 +389,10 @@ ${p.families.length === 0 ? '<section class="card"><p class="mute">まだ家庭�
         ${kpi('希望・優先に沿った回数', n.prefHits, s.prefHits, '多いほど良い')}
         ${kpi('埋まらなかった枠', n.unfilled, s.unfilled, '')}
         ${kpi('ルール違反（必ず守る条件）', n.hardViolations, s.hardViolations, '')}
+        ${kpi('1か月以内にまた当番（' + res.model.settings.softGapDays + '日未満）', n.closePairs + '組', s.closePairs + '組', '最短 ' + (n.minGap === null ? '-' : n.minGap) + ' → ' + (s.minGap === null ? '-' : s.minGap) + '日')}
       </div>
+      ${(res.manual || 0) ? '<p class="small note">手直し ' + res.manual + ' 件を含みます。上の数字は手直し後の当番表のものです。</p>' : ''}
+      ${s.hardViolations ? '<div class="warnbox" id="viol"><b>いま守れていない必須の条件（' + s.hardViolations + '件）</b><br>' + ev.hard.slice(0, 12).map(esc).join('<br>') + (ev.hard.length > 12 ? '<br>…ほか' + (ev.hard.length - 12) + '件' : '') + '</div>' : ''}
       <h3>家庭ごとの目標との差</h3>${diffChart(ev, en, 640, 200)}
       <p class="mute small">計算 ${res.ms}ms・枠 ${s.slots}・家庭 ${s.activeFamilies}（免除 ${s.exemptFamilies}）。重み付きEF1（ある家庭の当番を1つ減らせば他の家庭より多くない）を満たさない組: ${n.ef1Violations} → ${s.ef1Violations}（全${s.ef1Pairs}組）。</p>
       ${res.unfilled.length ? '<div class="warnbox">埋まらなかった枠が ' + res.unfilled.length + ' あります（表では「（未定）」）。入れる家庭が足りません。NG条件・最低間隔・ルールを見直すか、手で決めてください。</div>' : ''}
@@ -332,6 +400,7 @@ ${p.families.length === 0 ? '<section class="card"><p class="mute">まだ家庭�
     const fairness = html; html = '';
     html += `<section class="card noprint"><h2>配る</h2><div class="row">
       <button class="btn" data-act="print">印刷</button><button class="btn" data-act="xlsx">Excel</button><button class="btn" data-act="csv">CSV</button><button class="btn" data-act="famcsv">家庭別CSV</button><button class="btn" data-act="icszip">全家庭のiCal（ZIP）</button></div>
+      <p class="mute small">家庭ごとのカレンダー（.ics）は、下の「家庭ごとの説明」の各家庭の「カレンダー」ボタンから、そのPCにすぐ保存できます。</p>
       <div class="row" style="margin-top:8px"><label>家庭を選ぶ<select id="viewfam"><option value="">（全体の表）</option>${res.model.fams.map((f) => `<option value="${f.idx}" ${String(state.viewFam) === String(f.idx) ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select></label><button class="btn" data-act="ics" ${state.viewFam === '' ? 'disabled' : ''}>この家庭のiCal</button></div></section>`;
     const share = html; html = '';
     // 当番表
@@ -342,14 +411,17 @@ ${p.families.length === 0 ? '<section class="card"><p class="mute">まだ家庭�
       if (vf !== null && !famIdx.includes(vf)) return;
       (months[r.duty.date.slice(0, 7)] = months[r.duty.date.slice(0, 7)] || []).push(r);
     });
+    const slotsOfDuty = {}; res.model.slots.forEach((sl, si) => { (slotsOfDuty[sl.d] = slotsOfDuty[sl.d] || []).push(si); });
+    const chips = (r) => (slotsOfDuty[r.duty.idx] || []).map((si) => { const f = res.slotFam[si], sel = state.edit && state.edit.slot === si ? ' sel' : '', swp = state.edit && state.edit.swapping ? ' swp' : ''; return `<button class="chip${sel}${swp}${f < 0 ? ' unf' : ''}" data-act="pick" data-s="${si}" title="タップして差し替え">${f < 0 ? '（未定）' : esc(res.model.fams[f].name)}</button>`; }).join('、');
     html += `<section class="card"><h2>${esc(p.name)}${vf !== null ? ' — ' + esc(res.model.fams[vf].name) + 'さんの当番' : ''}</h2>
+      <p class="mute small noprint">名前をタップすると、その枠を別の家庭に差し替えられます（必須の条件を破るときは警告します）。</p>
       ${Object.keys(months).sort().map((mo) => `<div class="month"><h3>${mo.slice(0, 4)}年${+mo.slice(5)}月</h3><div class="scroll"><table><thead><tr><th>日付</th><th>当番</th><th class="hide-sm">時間</th><th>担当</th></tr></thead><tbody>
-        ${months[mo].map((r) => `<tr><td>${U.fmtDate(r.duty.date)}</td><td>${esc(r.duty.typeName)}</td><td class="hide-sm">${esc(r.duty.start)}${r.duty.end ? '–' + esc(r.duty.end) : ''}</td><td>${r.names.map((x) => x === '（未定）' ? '<span class="err">（未定）</span>' : esc(x)).join('、')}</td></tr>`).join('')}
+        ${months[mo].map((r) => `<tr><td>${U.fmtDate(r.duty.date)}</td><td>${esc(r.duty.typeName)}</td><td class="hide-sm">${esc(r.duty.start)}${r.duty.end ? '–' + esc(r.duty.end) : ''}</td><td>${chips(r)}</td></tr>`).join('')}
       </tbody></table></div></div>`).join('')}</section>`;
     // 説明
     html += `<section class="card"><h2>なぜこの割り当てか（家庭ごとの説明）</h2>
       <p class="mute small">目標 = 全家庭の負担（今年の当番＋引き継ぐ前年度分）を持ち分で割ったもの。差が ±1 未満ならほぼ目標どおりです。</p>
-      ${ex.filter((e) => vf === null || e.r.fam.idx === vf).map((e) => `<div class="fam-ex"><b>${esc(e.name)}</b> <span class="mute small">${esc(e.id)}</span><br>${esc(e.text)}</div>`).join('')}</section>`;
+      ${ex.filter((e) => vf === null || e.r.fam.idx === vf).map((e) => `<div class="fam-ex"><b>${esc(e.name)}</b> <span class="mute small">${esc(e.id)}</span> ${e.r.slots.length ? `<button class="btn small noprint" data-act="icsfam" data-i="${e.r.fam.idx}">カレンダー(.ics)</button>` : ''}<br>${esc(e.text)}</div>`).join('')}</section>`;
     if (vf === null) return top + fairness + share + html;
     return share + html + fairness + top;
   }
@@ -360,12 +432,46 @@ ${p.families.length === 0 ? '<section class="card"><p class="mute">まだ家庭�
       try {
         state.seed = +($('#seed') && $('#seed').value) || 1;
         state.result = T.solver.solve(state.project, { seed: state.seed });
-        state.naive = T.solver.naiveRotation(state.project);
-        state.ev = T.metrics.evaluate(state.result); state.evNaive = T.metrics.evaluate(state.naive);
-        state.ex = T.metrics.explain(state.result, state.ev);
+        state.naive = null; state.edit = null; recompute(); saveSchedule();
         render(); toast('できました（' + state.result.ms + 'ms）');
       } catch (e) { toast(e.message.split('\n')[0]); render(); }
     }, 30);
+  }
+
+  // ---- 手直し（差し替え・入れ替え）----
+  function dutyLabel(si) { const d = state.result.model.duties[state.result.model.slots[si].d]; return U.fmtDate(d.date) + ' ' + d.typeName; }
+  function renderSheet() {
+    const el = $('#sheet'); const ed = state.edit;
+    if (!ed || !state.result || state.tab !== 'result') { el.innerHTML = ''; el.className = ''; return; }
+    el.className = 'on';
+    const res = state.result, m = res.model, cur = res.slotFam[ed.slot];
+    const d = m.duties[m.slots[ed.slot].d];
+    const mates = m.slots.map((sl, si) => si).filter((si) => m.slots[si].d === m.slots[ed.slot].d && si !== ed.slot).map((si) => res.slotFam[si] >= 0 ? m.fams[res.slotFam[si]].name : '（未定）');
+    if (ed.swapping) {
+      el.innerHTML = `<div class="sheet"><b>入れ替え</b>: ${esc(dutyLabel(ed.slot))} の「${cur >= 0 ? esc(m.fams[cur].name) : '（未定）'}」と入れ替える相手を、表の中の名前でタップしてください。<div class="row" style="margin-top:6px"><button class="btn small" data-act="editback">戻る</button><button class="btn small" data-act="editclose">閉じる</button></div></div>`;
+      return;
+    }
+    const cands = T.edit.candidates(res, ed.slot);
+    ed.cands = cands;
+    el.innerHTML = `<div class="sheet"><div class="row" style="justify-content:space-between"><b>${esc(dutyLabel(ed.slot))}</b><button class="btn small" data-act="editclose" aria-label="閉じる">閉じる</button></div>
+      <p class="small mute" style="margin:2px 0 6px">いまの担当: ${cur >= 0 ? '<b>' + esc(m.fams[cur].name) + '</b>' : '（未定）'}${mates.length ? '　同じ当番の人: ' + esc(mates.join('、')) : ''}</p>
+      <label>差し替える家庭<select id="ed-fam">${cands.map((c) => `<option value="${c.fam.idx}" ${c.current ? 'selected' : ''}>${esc(c.fam.name)}${c.current ? '（いま）' : ''}　差 ${c.diffBefore >= 0 ? '+' : ''}${c.diffBefore}→${c.diffAfter >= 0 ? '+' : ''}${c.diffAfter}${c.violations.length ? '　⚠' + c.violations.length : ''}${c.exempt ? '　免除' : ''}</option>`).join('')}<option value="-1">（未定にする）</option></select></label>
+      <p class="small mute" style="margin:2px 0">「差」は、その家庭の目標との差（負担）。⚠は必須の条件に反する数。</p>
+      <div id="ed-info" class="small"></div>
+      <div class="row" style="margin-top:6px"><button class="btn main small" data-act="editapply">差し替える</button><button class="btn small" data-act="editswap">別の枠と入れ替える</button></div></div>`;
+    updateEditInfo();
+  }
+  function updateEditInfo() {
+    const ed = state.edit, sel = $('#ed-fam'); if (!ed || !sel || !ed.cands) return;
+    const v = +sel.value, c = ed.cands.find((x) => x.fam.idx === v), info = $('#ed-info');
+    if (v === -1) { info.innerHTML = '<span class="mute">この枠は「（未定）」になります。</span>'; return; }
+    if (c.current) { info.innerHTML = ''; return; }
+    info.innerHTML = c.violations.length ? '<div class="warnbox">⚠ 差し替えると、次の必須の条件に反します:<br>' + c.violations.map(esc).join('<br>') + '</div>' : '<div class="note">必須の条件はすべて守れます。</div>';
+  }
+  function afterEdit(msg) { const y = window.scrollY; recompute(); saveSchedule(); state.edit = null; render(); window.scrollTo(0, y); toast(msg); }
+  function applyResult(r, label) {
+    if (r.violations.length && !confirm('必須の条件に反します:\n' + r.violations.slice(0, 6).join('\n') + (r.violations.length > 6 ? '\n…ほか' + (r.violations.length - 6) + '件' : '') + '\n\nそれでも' + label + 'しますか？（結果の上に違反として表示されます）')) return false;
+    state.result = r.result; afterEdit(label + 'ました' + (r.violations.length ? '（違反 ' + r.violations.length + ' 件）' : '')); return true;
   }
 
   // ================= 共通 =================
@@ -374,34 +480,51 @@ ${p.families.length === 0 ? '<section class="card"><p class="mute">まだ家庭�
     const need = state.tab !== 'home' && !state.project;
     $('#main').innerHTML = need ? '<section class="card"><p>まず「はじめに」でデモを開くか、新しく作ってください。</p></section>' :
       state.tab === 'home' ? renderHome() : state.tab === 'families' ? renderFamilies() : state.tab === 'duties' ? renderDuties() : state.tab === 'rules' ? renderRules() : renderResult();
-    $('#savestate').textContent = persistOn() ? 'この端末に保存中' : '保存していません（JSONに保存できます）';
+    const sv = $('#savestate'); if (sv) sv.textContent = state.volatile ? '開発用の起動（保存しません）' : persistOn() ? 'このPCに自動保存中' : '自動保存オフ（JSONに保存してください）';
+    renderSheet();
   }
-  function setProject(p) { state.project = p; state.result = null; state.pending = null; state.pendingHtml = ''; save(); }
+  /** データを開く。保存されていた当番表（schedule）が今の入力と合っていれば、それも戻す */
+  function setProject(p) {
+    ensureIds(p); state.project = p; state.result = null; state.naive = null; state.edit = null; state.pending = null; state.pendingHtml = '';
+    if (p.schedule) {
+      const r = T.edit.fromSchedule(p, p.schedule);
+      if (r) { state.result = r; state.seed = r.seed; recompute(); } else delete p.schedule;
+    }
+    persistNow();
+  }
 
   const actions = {
     demo() { setProject(T.demo.demoProject()); state.tab = 'result'; render(); toast('架空の学校（60家庭）を開きました'); },
     new() { if (state.project && !confirm('いま開いているデータを閉じて、新しく作りますか？')) return; setProject(emptyProject()); state.tab = 'families'; render(); },
-    open() { pickFile('.json,application/json', (txt) => { try { const p = JSON.parse(txt); setProject(p); render(); toast('開きました'); } catch (e) { toast('JSONとして読めません'); } }); },
-    savejson() { download((state.project.name || 'toban') + '.json', JSON.stringify(state.project, null, 1), 'application/json'); },
-    persist(el) { try { if (el.checked) { localStorage.setItem(LS_ON, '1'); save(); } else { localStorage.removeItem(LS_ON); localStorage.removeItem(LS_KEY); } } catch (e) { toast('この環境では保存できません'); } render(); },
-    wipe() { if (!confirm('この端末に保存したデータと、いま開いているデータを消します。よろしいですか？')) return; try { localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_ON); } catch (e) { /* */ } state.project = null; state.result = null; render(); toast('消しました'); },
+    open() { pickFile('f-json'); },
+    savejson() {
+      const d = new Date(), t = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      try { localStorage.setItem(LS_BK, t); } catch (e) { /* */ }
+      download((state.project.name || 'toban') + '.json', JSON.stringify(state.project, null, 1), 'application/json'); if (state.tab === 'home') render();
+    },
+    persist(el) { try { if (el.checked) { localStorage.setItem(LS_ON, '1'); persistNow(); } else { localStorage.setItem(LS_ON, '0'); localStorage.removeItem(LS_KEY); } } catch (e) { toast('この環境では保存できません'); } render(); },
+    wipe() { if (!confirm('この端末に保存したデータと、いま開いているデータを消します。よろしいですか？')) return; try { localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_ON); localStorage.removeItem(LS_BK); localStorage.removeItem(T.holidays.LS_HOL); } catch (e) { /* */ } state.project = null; state.result = null; render(); toast('消しました'); },
     addfam() { const fs = state.project.families; let n = fs.length + 1, id; do { id = 'F' + String(n++).padStart(2, '0'); } while (fs.some((f) => f.id === id)); fs.push({ id, name: '家庭' + fs.length, children: [], tags: [], skills: [], ngWeekdays: [], ngDates: [], volunteer: [] }); save(); render(); const d = document.querySelector('[data-fi="' + (fs.length - 1) + '"]'); if (d) { d.open = true; d.scrollIntoView(); } },
     delfam(el) { const f = state.project.families[+el.dataset.i]; if (!confirm(f.name + ' を削除しますか？')) return; state.project.families.splice(+el.dataset.i, 1); save(); render(); },
-    importfam() { pickFile('.csv,text/csv', (txt) => { const r = T.export.familiesFromCSV(txt); if (r.errors.length) { toast(r.errors[0]); return; } if (state.project.families.length && !confirm('いまの ' + state.project.families.length + ' 家庭を、CSVの ' + r.families.length + ' 家庭で置き換えますか？')) return; state.project.families = r.families; save(); render(); toast(r.families.length + '家庭を読み込みました'); }); },
+    importfam() { pickFile('f-csv'); },
     exportfam() { download('名簿.csv', T.export.familiesToCSV(state.project.families), 'text/csv'); },
+    pickhol() { pickFile('f-hol'); },
+    holpaste() { const t = $('#holpaste').value.trim(); if (!t) { toast('CSVの内容を貼り付けてください'); return; } importHolidays(t); },
+    holclear() { if (!confirm('取り込んだ祝日データを消して、同梱データだけにしますか？')) return; T.holidays.clearCache(); const card = $('#holcard'); card.outerHTML = renderHolidays().replace('<details ', '<details open '); const w = $('#g-warn'); if (w) w.textContent = holWarn(); toast('消しました'); },
     famtemplate() { download('名簿ひな形.csv', T.export.toCSV([T.export.FAMILY_HEADER, ['F01', '青木', '1;4', '役員', '運転可', '水', '2027-05-10', '', '', '', '', 'hata', '6']]), 'text/csv'); },
     addtype() { const name = $('#newtype').value.trim(); if (!name) { toast('名前を入れてください'); return; } const ts = state.project.dutyTypes; let i = ts.length + 1, id; do { id = 't' + i++; } while (ts.some((t) => t.id === id)); ts.push({ id, name, burden: 1, slots: 2, start: '', end: '', place: '' }); save(); render(); },
     deltype(el) { const t = state.project.dutyTypes[+el.dataset.i]; const used = state.project.duties.filter((d) => d.type === t.id).length; if (!confirm(t.name + ' を削除しますか？' + (used ? '（この種類の日程 ' + used + '件も消えます）' : ''))) return; state.project.duties = state.project.duties.filter((d) => d.type !== t.id); state.project.dutyTypes.splice(+el.dataset.i, 1); save(); render(); },
     gen() {
       try {
         const mode = $('#g-mode').value, wds = [...document.querySelectorAll('.g-wd:checked')].map((x) => +x.value);
-        const exclude = parseExclude($('#g-ex').value).concat($('#g-hol').checked ? T.demo.HOLIDAYS : []);
+        const hol = $('#g-hol').checked ? T.holidays.between(T.holidays.current(), $('#g-from').value, $('#g-to').value) : { dates: [], missingYears: [] };
+        const exclude = parseExclude($('#g-ex').value).concat(hol.dates);
         const o = { type: $('#g-type').value, from: $('#g-from').value, to: $('#g-to').value, exclude };
         if (mode === 'nth') { if (!wds.length) { toast('曜日を1つ選んでください'); return; } o.nthWeekday = { weekday: wds[0], n: +$('#g-n').value }; } else o.weekdays = wds;
         const ds = T.demo.generateDuties(o); const have = new Set(state.project.duties.map((d) => d.type + d.date));
         const add = ds.filter((d) => !have.has(d.type + d.date));
         let k = state.project.duties.length; add.forEach((d) => { d.id = 'd' + String(++k).padStart(4, '0') + Math.random().toString(36).slice(2, 5); });
-        state.project.duties = state.project.duties.concat(add); save(); render(); toast(add.length + '件追加しました' + (ds.length - add.length ? '（重複' + (ds.length - add.length) + '件は除外）' : ''));
+        state.project.duties = state.project.duties.concat(add); save(); render(); toast(add.length + '件追加しました' + (ds.length - add.length ? '（重複' + (ds.length - add.length) + '件は除外）' : '') + (hol.missingYears.length ? '。' + hol.missingYears.join('・') + '年は祝日データなし' : ''));
       } catch (e) { toast(e.message); }
     },
     addevent() { const date = $('#e-date').value; if (!U.isValidDate(date)) { toast('日付を選んでください'); return; } const d = { id: 'e' + Date.now().toString(36), type: $('#e-type').value, date }; const sl = parseInt($('#e-slots').value, 10); if (sl > 0) d.slots = sl; state.project.duties.push(d); save(); render(); toast('追加しました'); },
@@ -425,6 +548,25 @@ ${p.families.length === 0 ? '<section class="card"><p class="mute">まだ家庭�
       actions.checkrules(); toast('見本です（Grok Bot の答えの例）');
     },
     solve() { runSolve(); },
+    pick(el) {
+      const si = +el.dataset.s;
+      if (state.edit && state.edit.swapping) {
+        if (si === state.edit.slot) { toast('別の枠を選んでください'); return; }
+        const r = T.edit.swap(state.result, state.edit.slot, si);
+        if (!applyResult(r, '入れ替え')) { /* 取りやめ */ }
+        return;
+      }
+      state.edit = { slot: si, swapping: false }; renderSheet(); render();
+      const sh = $('#sheet'); if (sh) sh.scrollIntoView({ block: 'nearest' });
+    },
+    editclose() { state.edit = null; render(); },
+    editback() { state.edit.swapping = false; render(); },
+    editswap() { state.edit.swapping = true; render(); },
+    editapply() {
+      const v = +$('#ed-fam').value, ed = state.edit; if (v === state.result.slotFam[ed.slot]) { toast('変更はありません'); return; }
+      applyResult(T.edit.replace(state.result, ed.slot, v), v < 0 ? '未定に' : '差し替え');
+    },
+    icsfam(el) { const i = +el.dataset.i, f = state.result.model.fams[i]; download('当番_' + f.name + '.ics', T.export.icsForFamily(state.result, i), 'text/calendar'); },
     print() { window.print(); },
     xlsx() { download((state.project.name || '当番表') + '.xlsx', new Blob([T.export.resultXLSX(state.result, state.ex)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); },
     csv() { download('当番表.csv', T.export.scheduleCSV(state.result), 'text/csv'); },
@@ -441,25 +583,34 @@ ${p.families.length === 0 ? '<section class="card"><p class="mute">まだ家庭�
   document.addEventListener('change', (e) => {
     const el = e.target;
     if (el.dataset.act === 'persist') return actions.persist(el);
+    if (el.id === 'ed-fam') { updateEditInfo(); return; }
+    if (el.id === 'g-from' || el.id === 'g-to' || el.id === 'g-hol') { const w = $('#g-warn'); if (w) w.textContent = holWarn(); return; }
+    if (el.id === 'f-json') { const f = el.files[0]; if (!f) return; readFile(f, 'text', (txt) => { try { const p = JSON.parse(txt); if (!p || !Array.isArray(p.families)) throw new Error('x'); setProject(p); state.tab = 'home'; render(); toast('読み込みました'); } catch (e) { toast('toban のJSONとして読めません'); } }); return; }
+    if (el.id === 'f-csv') { const f = el.files[0]; if (!f) return; readFile(f, 'text', (txt) => { const r = T.export.familiesFromCSV(txt); if (r.errors.length) { toast(r.errors[0]); return; } if (state.project.families.length && !confirm('いまの ' + state.project.families.length + ' 家庭を、CSVの ' + r.families.length + ' 家庭で置き換えますか？')) return; state.project.families = r.families; save(); render(); toast(r.families.length + '家庭を読み込みました'); }); return; }
+    if (el.id === 'f-hol') { const f = el.files[0]; if (f) readFile(f, 'buf', (buf) => importHolidays(new Uint8Array(buf))); return; }
     if (el.id === 'viewfam') { state.viewFam = el.value; render(); return; }
     if (el.dataset.fk) return onFamilyInput(el);
     if (el.dataset.tk) return onTypeInput(el);
     const p = state.project; if (!p) return;
     if (el.dataset.bind === 'name') { p.name = el.value; save(); }
-    if (el.dataset.sk) { p.settings = p.settings || {}; const k = el.dataset.sk; p.settings[k] = k === 'historyWeight' ? Math.max(0, Math.min(1, Number(el.value) / 100)) : (k === 'minGapDays' || k === 'softGapDays') ? parseInt(el.value, 10) || 0 : el.value; save(); }
+    if (el.dataset.sk) { p.settings = p.settings || {}; const k = el.dataset.sk; p.settings[k] = k === 'gapWeight' ? Number(el.value) : k === 'historyWeight' ? Math.max(0, Math.min(1, Number(el.value) / 100)) : (k === 'minGapDays' || k === 'softGapDays') ? parseInt(el.value, 10) || 0 : el.value; save(); }
     if (el.dataset.ek) { p.settings = p.settings || {}; p.settings.exemptFactors = Object.assign({}, p.settings.exemptFactors || {}, { [el.dataset.ek]: Number(el.value) }); save(); }
     if (el.dataset.bk) { p.settings = p.settings || {}; p.settings.gradeBands = Object.assign({}, T.model.settingsOf(p).gradeBands, { [el.dataset.bk]: list(el.value).map(Number).filter((n) => n >= 1 && n <= 9) }); save(); }
   });
+  document.addEventListener('dragover', (e) => { if (e.target.closest && e.target.closest('#holdrop')) { e.preventDefault(); e.target.closest('#holdrop').style.outline = '2px dashed var(--acc)'; } });
+  document.addEventListener('dragleave', (e) => { const z = e.target.closest && e.target.closest('#holdrop'); if (z) z.style.outline = ''; });
+  document.addEventListener('drop', (e) => { const z = e.target.closest && e.target.closest('#holdrop'); if (!z) { e.preventDefault(); return; } e.preventDefault(); z.style.outline = ''; const f = e.dataTransfer.files[0]; if (f) readFile(f, 'buf', (buf) => importHolidays(new Uint8Array(buf))); });
   document.addEventListener('input', (e) => { if (e.target.dataset.act === 'famfilter') { state.famFilter = e.target.value; const pos = e.target.selectionStart; render(); const i = $('[data-act=famfilter]'); i.focus(); i.setSelectionRange(pos, pos); } });
 
-  // 起動: 保存があれば読み込む。#demo で始めるとデモを開く（スクリーンショット用に &tab= &solve=1 &fam= も使える）
-  try { if (persistOn()) { const s = localStorage.getItem(LS_KEY); if (s) state.project = JSON.parse(s); } } catch (e) { /* */ }
+  // 起動: このPCに保存があれば読み込む。#demo で始めるとデモを開く（開発・スクリーンショット用。保存はしない。&tab= &solve=1 &fam= &edit= も使える）
+  try { if (persistOn()) { const sv = localStorage.getItem(LS_KEY); if (sv) setProject(JSON.parse(sv)); } } catch (e) { state.project = null; }
   const h = new URLSearchParams(location.hash.replace(/^#/, ''));
-  if (h.has('demo')) state.project = T.demo.demoProject();
+  if (h.has('demo')) { state.volatile = true; setProject(T.demo.demoProject()); }
   if (h.get('tab')) state.tab = h.get('tab');
-  if (h.get('fam') !== null && h.get('fam') !== undefined && h.has('fam')) state.viewFam = h.get('fam');
+  if (h.has('fam')) state.viewFam = h.get('fam');
   render();
   if (h.get('solve') === '1' && state.project) runSolve();
+  if (h.get('edit') !== null && h.has('edit')) setTimeout(() => { if (state.result) { state.edit = { slot: +h.get('edit'), swapping: false }; render(); if (h.has('editpick')) { const sel = $('#ed-fam'); if (sel) { sel.value = h.get('editpick'); updateEditInfo(); } } } }, h.get('solve') === '1' ? 4500 : 50);
   if (h.get('sample') === '1' && state.tab === 'rules') setTimeout(() => { actions.sample(); }, 50);
   if (h.get('open')) setTimeout(() => { const d = document.querySelector(h.get('open')); if (d) d.open = true; }, 50);
 })();

@@ -12,7 +12,7 @@
       const fam = m.fams[f];
       const dutyIdx = slots.map((s) => m.slots[s].d);
       if (new Set(dutyIdx).size !== dutyIdx.length) v.push(fam.name + ': 同じ当番に2枠');
-      dutyIdx.forEach((d) => { if (!m.elig[f * m.D + d]) v.push(fam.name + ': ' + m.duties[d].date + ' ' + m.duties[d].typeName + ' に入れない条件がある'); });
+      dutyIdx.forEach((d) => { if (!m.elig[f * m.D + d]) v.push(fam.name + ': ' + m.duties[d].date + ' ' + m.duties[d].typeName + ' に入れません（' + ((fam.reason && fam.reason[d]) || '入れない条件') + '）'); });
       const days = dutyIdx.map((d) => m.duties[d].day).sort((a, b) => a - b);
       for (let i = 1; i < days.length; i++) if (m.settings.minGapDays > 0 && days[i] - days[i - 1] < m.settings.minGapDays) v.push(fam.name + ': 間隔' + (days[i] - days[i - 1]) + '日（最低' + m.settings.minGapDays + '日）');
       m.maxRules.forEach((r) => {

@@ -6,9 +6,9 @@
 **「なぜこの家庭がこの回数なのか」の説明**を付けて、印刷・Excel・CSV・家庭ごとのカレンダー（iCal）で配れます。
 
 <p>
-<img src="docs/screenshots/01-phone-fairness.png" width="260" alt="スマホでの結果画面（公平さの比較）">
-<img src="docs/screenshots/05-phone-rules-grok.png" width="260" alt="普通の日本語のルールをGrok Botで変換して検査する画面">
-<img src="docs/screenshots/03-phone-family-view.png" width="260" alt="家庭ごとの当番と説明">
+<img src="docs/screenshots/01-phone-fairness.png" width="240" alt="結果画面（素朴な輪番との公平さの比較）">
+<img src="docs/screenshots/03-phone-edit-sheet.png" width="240" alt="1枠だけ手で差し替える（必須の条件に反すると警告）">
+<img src="docs/screenshots/05-phone-family-ical.png" width="240" alt="家庭ごとの説明と、その家庭だけのカレンダー(.ics)ボタン">
 </p>
 
 ## 誰の、どんな困りごとか
@@ -20,12 +20,47 @@
 
 toban は「公平に割り当てる」「理由を数字で説明する」「名簿を外に出さない」の3つだけをやります。
 
-## 使い方
+## ダウンロードして自分のPCで使う
 
-1. `site/index.html` を開きます（1ファイルで動きます。スマホに保存して開いても、オフラインでも使えます）。
-2. **はじめに →「デモを開く」** で、架空の学校（60家庭・1年分）を試せます。
-3. **家庭** に名簿を入れます（CSV読み込み可）。**当番** で種類と日程を作ります（「平日の毎朝」「毎月第2土曜」を一括作成、祝日・長期休みを除外）。
-4. **ルール** に決まりを足し、**作成・結果** で「当番表を作る」。印刷・Excel・CSV・iCal（家庭ごと／全家庭ZIP）で配ります。
+サーバも、アカウントも、インストールもありません。**ダウンロードしたファイルを、自分のパソコンのブラウザで開くだけ**です（Windows・Mac、Chrome / Edge / Safari / Firefox。ネットがなくても動きます）。
+
+1. 配布zip（`toban-v0.2.0.zip`。作り方は下の「開発」）を展開します。
+2. 中の **`toban.html` をダブルクリック**します（ブラウザで開きます。1ファイルに全部入っています）。
+3. **はじめに →「デモを開く」** で、架空の学校（60家庭・1年分）を試せます。
+4. **家庭** に名簿を入れます（CSV読み込み可）。**当番** で種類と日程を作ります（「平日の毎朝」「毎月第2土曜」を一括作成、祝日・長期休みを除外）。
+5. **ルール** に決まりを足し、**作成・結果** で「当番表を作る」。印刷・Excel・CSV・カレンダー(.ics)で配ります。
+6. 作った表を1枠だけ直したいときは、結果の表の名前をタップします（下の「手で直す」）。
+
+zipには、日本語の短い説明書「使い方.txt」、デモのデータ、名簿のひな形CSVも入っています。
+
+### データの保存
+
+- **自動保存（初期でオン）**: 作った内容はこのPCのブラウザの中（localStorage）に保存され、次に開いたときに続きから使えます。共用PCでは「はじめに」でオフにできます。
+- **保存／読込（JSONファイル）**: 画面上部の「保存」で、全データを1つのJSONファイルに書き出せます（バックアップ・別のPCへの引っ越し用）。「読込」で戻せます。作った当番表も一緒に入ります。
+- ブラウザのデータを消すと自動保存も消えます。**大事な内容は「保存」でファイルにしておいてください。**
+- 保存したJSONやExcel・.icsには名簿の情報が入っています。名簿と同じように扱ってください。
+
+### 手で直す（1枠だけの差し替え）
+
+結果の表の名前をタップ → 差し替える家庭を選ぶ（または別の枠と入れ替える）。**必須の条件（NG曜日・免除・必要なこと・最低間隔・ルール）に反する場合は、理由つきの警告を出して**、それでも直すかどうかを選べます。直すと、公平さの数字・家庭ごとの説明は**その場で**計算し直されます。直した内容も保存されます。
+
+### 当番どうしの間隔（スライダー）
+
+設定の「当番の間をあける強さ」（弱い／ふつう／強い／とても強い。初期は「強い」）で、同じ家庭の当番をどれだけ離したいかを調整できます。強くすると間隔が空きやすくなり、公平さ（負担の幅）は少し犠牲になります。
+
+### カレンダー(.ics)
+
+結果の「家庭ごとの説明」の各家庭にある **「カレンダー(.ics)」ボタン**で、その家庭の当番だけのファイルが、すぐこのPCに保存されます（サーバを経由しません）。スマホのカレンダーに取り込めます。全家庭分はZIPでまとめて保存できます。
+
+### 祝日データ
+
+- 内閣府の「国民の祝日」CSV（syukujitsu.csv）を**同梱**しています（2015〜2027年。取得日と出典はアプリの「当番」画面に表示されます）。
+- **新しい年の分が必要なとき**: 「当番」画面の「祝日データ」から内閣府のCSVを開いて保存し、画面にドロップ（またはファイルを選ぶ／内容を貼り付け）します。Shift_JISのまま読めます。取り込んだデータはこのPCに保存され、同梱データより優先されます。
+- **自動ダウンロードはしていません。** 試した結果、ダウンロードした `toban.html` をダブルクリックで開いたページ（`file://`）からは、内閣府のサーバがブラウザからの取得（CORS）を許可していないため、取得できません（`curl -I` で応答ヘッダにCORS許可がないこと、ヘッドレスChromeで取得が失敗することを確認）。取得を許す設定にすると、通信を一切許可しない現在の安全策（`connect-src 'none'`）を緩めることにもなります。名簿が外に出ないことを証明できる状態を優先しました。詳しくは [`docs/holidays.md`](docs/holidays.md)。
+- データがない年は、**推測せず警告**を出します（「2028年の祝日データがありません」）。
+- 配布版を作る人は `node scripts/update-holidays.js` で同梱データを更新できます（Node.jsは CORS の制約を受けません）。
+
+<img src="docs/screenshots/04-phone-holidays.png" width="260" alt="祝日データの出典・取得日と、更新の手順">
 
 ## 普通の日本語でルールを書く（Grok Bot スキル）
 
@@ -65,17 +100,18 @@ toban は「公平に割り当てる」「理由を数字で説明する」「�
 
 | 指標 | 素朴な輪番（子ども単位の名簿） | 素朴な輪番（家庭単位の名簿） | toban |
 |---|---|---|---|
-| 前年度込み・持ち分あたりの負担の幅 | 16.45 | 17.15 | **1.45** |
+| 前年度込み・持ち分あたりの負担の幅 | 16.45 | 17.15 | **1.5** |
 | 目標との差の最大（負担） | 10.63 | 6.38 | **0.93** |
-| 重み付きEF1を満たさない組（全3422組中） | 1240 | 1144 | **140** |
+| 重み付きEF1を満たさない組（全3422組中） | 1240 | 1144 | **132** |
 | 同じ家庭が7日未満で再び当番 | 27 | 0 | **0** |
 | 同じ家庭が28日未満で再び当番 | 134 | 11 | **2** |
-| 当番どうしの最短間隔（日） | 0 | 25 | 15 |
+| 当番どうしの最短間隔（日） | 0 | 25 | **26** |
 | 希望・優先の当番に入った回数 | 207 | 192 | **260** |
 | 必ず守る条件の違反・埋まらない枠 | 27・0 | 0・0 | **0・0** |
 
-正直な補足: 「今年の負担」だけを見ると toban の幅（2〜11.5）は家庭単位の輪番（5〜14）と大差ありません。前年度に多くやった家庭・軽減の家庭を今年少なくしているためです。
-最短間隔は家庭単位の輪番の方が長い（25日 vs 15日）。輪番は機械的に一巡するためで、toban は公平さと希望を優先して、28日未満を2組だけ残しています。
+正直な補足:
+- 「今年の負担」だけを見ると toban の幅（2〜12）は家庭単位の輪番（5〜14）と大差ありません。前年度に多くやった家庭・軽減の家庭を今年少なくしているためです。
+- **間隔について（v0.1 からの改善）**: 以前の版は最短間隔が15日で、家庭単位の輪番（25日）に負けていました。「当番の間をあける強さ」の初期値を上げ（重み3→6）、最短26日・28日未満2組にしました（輪番は25日・11組）。ただし重みを上げるほど負担の幅は少し広がります（スライダーで調整できます）。
 
 ## 個人情報について
 
@@ -83,7 +119,7 @@ toban は「公平に割り当てる」「理由を数字で説明する」「�
 - 名簿の項目は最小限です（呼び名・子の学年・タグ・できること・NG曜日/日・免除区分・前年度の負担）。住所・電話・子どもの名前の欄はありません。
 - 免除・軽減は**区分だけ**を選びます。個人情報保護委員会は、要配慮個人情報を取得する場合は「本人の同意を得る必要があります」としています。病気などの詳しい事情は書かないでください。
 - PTA・子ども会も、名簿を活動に使えば個人情報保護法の「個人情報取扱事業者」に当たります。名簿を配るには原則として本人の同意が要ります。全体の当番表を配る前に、利用目的の説明と同意を取ってください。家庭ごとの表示と家庭別 iCal で、全体表を配らない運用もできます。
-- 端末への保存は初期状態でオフです。保存した場合も「全部消す」で消せます。
+- このPCのブラウザへの自動保存は初期状態でオンです（共用PCではオフにできます）。「全部消す」で消せます。デモは保存されません。
 
 根拠と引用は [`docs/sources.md`](docs/sources.md) にまとめています（個人情報保護委員会の資料3件、文部科学省の委託調査報告書、公平分割の論文2本）。
 
@@ -92,8 +128,10 @@ toban は「公平に割り当てる」「理由を数字で説明する」「�
 - **最適の保証はありません。** 手書きの局所探索です。「これ以上公平な案はない」「この条件では組めない」とは証明できません。埋まらない枠は「未定」と表示します。
 - **現場の検証はまだです。** デモは架空のデータで、実際のPTAで使った記録はありません。負担の重さ・係数の初期値は仮のもので、団体で決める必要があります。
 - **法的な助言ではありません。** 個人情報の扱いは、資料に書かれた範囲で設計に反映しただけです。団体の規約・同意の取り方は各団体で確認してください。
-- **手での微調整ができません。** 作った後に1枠だけ入れ替える画面はまだありません（Excelで直すか、NG日を足して作り直す）。
-- **祝日は2027年度分だけ内蔵**しています（2028年3月の春分の日は未収録）。他の年度は「除く日」に入れてください。
+- **手で直せるのは「1枠ずつ」です。** 複数枠をまとめて動かす・ドラッグ操作はありません。必須の条件に反する差し替えは、警告のうえで許可します（止めはしません）。
+- **祝日は自動では取得できません。** 同梱は2027年分まで。それ以降は、内閣府のCSVを自分でダウンロードして取り込む手作業が要ります（理由は上の「祝日データ」）。データがない年は警告を出し、祝日を除外しません。
+- **ブラウザのデータはブラウザごと・PCごとです。** Chromeで作った内容はSafariには出ません。別のPCへは「保存」したJSONで移します。ブラウザのデータを消すと自動保存も消えます。
+- **配布zipに署名はありません。** 入手元は自分で確認してください（ファイルは1つのHTMLなので、中身をテキストエディタで読めます）。
 - 計算時間はデモで約1.7秒（開発機の Node.js）。**スマホ実機では未計測**です。数千枠を超える規模は試していません。
 - Grok Bot の変換は間違えることがあります。だから検証器を通し、変換内容を日本語で読み上げて確認する手順にしています。検証器は「形が正しいか・名簿と合うか」を見るだけで、「意味が文と合っているか」は人が確認します。
 
@@ -102,9 +140,11 @@ toban は「公平に割り当てる」「理由を数字で説明する」「�
 依存パッケージはありません（Node.js 20 以上）。
 
 ```sh
-npm test                 # ソルバー・ルール検証器・書き出しのテスト
-npm run build            # src/ と app/ から site/index.html（1ファイル）を作る
-node scripts/e2e.mjs     # ヘッドレス Chrome で実際に操作する確認
+npm test                 # ソルバー・ルール検証器・書き出し・祝日・手での直し・ビルドのテスト
+npm run build            # src/ と app/ から site/toban.html（1ファイル）を作る
+npm run release          # release/toban-v0.2.0.zip（toban.html + 使い方.txt + 例）を作る
+node scripts/e2e.mjs     # ヘッドレス Chrome で toban.html を file:// で開いて全工程を操作する確認
+node scripts/update-holidays.js   # 同梱の祝日データを内閣府から取り直す（配布版を作る人向け）
 node cli/toban.js solve examples/demo-school.json -o toban-out   # CLI（任意）
 node cli/toban.js validate-rules rules.json --project examples/demo-school.json
 ```
@@ -120,17 +160,19 @@ node cli/toban.js validate-rules rules.json --project examples/demo-school.json
 **Who and what pain.** Every spring a parent volunteer—often picked by lottery—builds a year of duty rosters from a paper list, LINE messages and Excel. Complaints are about unfair spread (siblings counted twice, heavy events counted like 30-minute shifts, last year's load forgotten), constant rescheduling, and privacy: the roster is personal data, so people hesitate to paste it into AI tools or cloud apps. In a 2026 report commissioned by Japan's education ministry, 59.1% of 614 former PTA officers said their PTA used volunteer-first selection with fixed quotas and filled shortfalls "by discussion or lottery".
 
 **What it does.**
-- Single static HTML file (`site/index.html`), Japanese UI, phone-first. A Content-Security-Policy with `connect-src 'none'` makes the browser itself refuse network access; an end-to-end test verifies it. No fonts, scripts or images are loaded from anywhere.
+- **Distribution: download and run on your own PC.** One self-contained file, `toban.html` (all CSS/JS inlined), shipped in a small release zip with a short Japanese how-to. Double-click it: it works offline from `file://` on Windows and Mac, no install, no server, no account. State auto-saves to the browser's localStorage and can be exported/imported as a JSON file (backup, moving PCs). Japanese UI, phone-friendly. A Content-Security-Policy with `connect-src 'none'` makes the browser itself refuse network access; an end-to-end test verifies it. No fonts, scripts or images are loaded from anywhere.
 - Solver: greedy construction → ejection-chain repair → simulated annealing, hand-written in plain JS (~60 KB of source). It minimizes squared deviation of burden-weighted, entitlement-normalized cumulative load (with a configurable share of last year's load), penalizes clustered assignments, and honors hard constraints (unavailable weekdays/dates, exemption periods, required skills, minimum gap, hard rule limits) which an independent checker re-verifies. Why not CP-SAT: OR-Tools ships no browser build; we traded optimality proofs for a zero-dependency, offline, phone-friendly solver, and say so.
 - Explanations: every family gets a plain-Japanese account of its assignment (load, share and why, inherited history, gap to target, blocked days by reason, honored preferences, minimum spacing). Reports include weighted EF1 violations as a yardstick from the fair-division literature.
-- Exports: printable table, CSV, real `.xlsx` (hand-written OOXML+ZIP writer), per-family iCal with Asia/Tokyo timezone, all-families ZIP.
+- Exports: printable table, CSV, real `.xlsx` (hand-written OOXML+ZIP writer), per-family iCal with Asia/Tokyo timezone (one click per family, saved straight to the PC), all-families ZIP.
+- Manual single-slot edit: tap a name to replace/swap; hard rules are re-checked, violations are listed with reasons, fairness metrics update live. Spacing is an adjustable weight (default raised after the first version lost to a naive rotation on minimum gap).
+- Public holidays: the Cabinet Office `syukujitsu.csv` (2015–2027) is bundled; newer years can be imported (Shift_JIS handled) by dropping the CSV. **Auto-download is deliberately not done**: the Cabinet Office server sends no CORS header, so a page opened from `file://` cannot fetch it (verified), and allowing the request would weaken the `connect-src 'none'` guarantee that the roster never leaves the PC. Missing years produce a warning, never a guess.
 
 **Where Grok fits.** Officers write rules in everyday Japanese ("lower-grade parents get priority for weekday-morning flag duty"). A Grok Bot skill (`skills/toban-rules/SKILL.md`) turns them into rule JSON—no API key, no API cost—and the app's validator (mirrored by `schema/rules.schema.json`) accepts only rules that type-check and resolve against the local roster. **The prompt the app generates contains no roster**: only duty-type ids, grade bands, tag names and the sentences. 16 golden conversions plus 14 rejection cases run in CI.
 
-**Demo (fictional school, 60 families, 465 slots, 2027 school year).** Versus a naive roster rotation: spread of history-inclusive load per share **16.45 → 1.45**, worst deviation from target **10.63 → 0.93**, weighted-EF1 violating pairs **1240 → 140** of 3422, same-family repeats within 7 days **27 → 0**, hard-rule violations **27 → 0**, all slots filled, ~1.7 s on a dev machine (not yet measured on phones). A family-ordered rotation spaces shifts more evenly (min gap 25 vs 15 days); we report that too.
+**Demo (fictional school, 60 families, 465 slots, 2027 school year).** Versus a naive roster rotation: spread of history-inclusive load per share **16.45 → 1.5**, worst deviation from target **10.63 → 0.93**, weighted-EF1 violating pairs **1240 → 132** of 3422, same-family repeats within 7 days **27 → 0**, hard-rule violations **27 → 0**, all slots filled, ~1.7 s on a dev machine (not yet measured on phones). A family-ordered rotation spaces shifts more evenly (min gap 25 vs 26 days after raising the default spacing weight; the first version lost on this at 15 days, and the trade-off against the spread is adjustable). Numbers regenerate with `node scripts/demo-report.js`.
 
 **Grounded in sources we actually opened** (exact quotes in `docs/sources.md`): Personal Information Protection Commission guidance for PTAs and community groups (purpose specification, consent for sensitive data and for distributing rosters, access control), the ministry-commissioned PTA reform report (volunteer-first models, "reduces the burden on families with many siblings", showing numbers to win agreement), and fair-division papers on EF1 / weighted EF1 for indivisible chores.
 
-**Limits.** No optimality or infeasibility proofs; no field trial yet; default weights are placeholders for each group to decide; no manual drag-and-drop editing yet; holidays bundled for 2027–28 only; not legal advice.
+**Limits.** No optimality or infeasibility proofs; no field trial yet; default weights are placeholders for each group to decide; manual edits are one slot at a time (no drag-and-drop); holidays beyond 2027 need a manual CSV import; browser storage is per browser/PC (use the JSON backup); the release zip is unsigned; not legal advice.
 
 MIT License © proofgauge

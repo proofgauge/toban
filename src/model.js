@@ -7,7 +7,7 @@
     siblingMode: 'family',        // きょうだいは1家庭で1人分
     minGapDays: 7,                // 同じ家庭の当番の間を最低何日あけるか（hard）
     softGapDays: 28,              // これより近いと「詰まっている」として少し避ける（soft）
-    gapWeight: 3,                 // 詰まりを避ける強さ
+    gapWeight: 6,                 // 詰まりを避ける強さ
     historyWeight: 0.5,           // 前年度の負担をどれだけ引き継ぐか（0〜1）
     newFamilyHistory: 'mean',     // 前年度の記録がない家庭: mean（平均とみなす）/ zero
     gradeBands: { '低学年': [1, 2], '中学年': [3, 4], '高学年': [5, 6] },
@@ -132,7 +132,7 @@
         else if (d.skills.some((sk) => !(f.skills || []).includes(sk))) why = d.skills.join('・') + 'が必要';
         else for (const r of rules) if (r.type === 'avoid' && (r.level || 'hard') === 'hard' && famRule(r, fam) && R.matchDuty(r.duty, d)) { why = 'ルール「' + r.text + '」'; break; }
         if (!why || why.indexOf('免除期間') !== 0) outsideBurden += d.burden * d.slots;
-        if (why) { fam.blocked[why] = (fam.blocked[why] || 0) + 1; continue; }
+        if (why) { fam.blocked[why] = (fam.blocked[why] || 0) + 1; (fam.reason = fam.reason || {})[d.idx] = why; continue; }
         elig[k] = 1;
         let p = 0;
         for (const r of rules) {

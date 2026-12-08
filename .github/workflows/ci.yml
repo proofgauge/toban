@@ -14,6 +14,7 @@ jobs:
         with: { node-version: "${{ matrix.node }}" }
       - run: npm test
       - run: npm run check-build
+      - run: npm run release
       - run: node cli/toban.js validate examples/demo-school.json
       - name: ブラウザで実際に操作する確認（Chrome）
         if: matrix.node == 22

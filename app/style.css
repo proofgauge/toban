@@ -55,9 +55,16 @@ td.num, th.num { text-align:right; font-variant-numeric: tabular-nums; }
 .foot { text-align:center; color:var(--mute); font-size:12px; padding:16px; }
 code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size:13px; }
 pre { white-space:pre-wrap; background:#f3f2ee; padding:8px; border-radius:8px; max-height:300px; overflow:auto; }
+button.chip { font:inherit; font-size:inherit; border:0; border-bottom:1px dotted var(--acc); background:transparent; color:var(--ink); padding:2px 1px; cursor:pointer; }
+button.chip.sel { background:#fff4c2; border-radius:4px; } button.chip.swp { color:var(--acc); } button.chip.unf { color:var(--bad); }
+#sheet { position:fixed; left:0; right:0; bottom:0; z-index:20; display:none; } #sheet.on { display:block; }
+#sheet .sheet { max-width:960px; margin:0 auto; background:#fff; border:1px solid var(--line); border-bottom:0; border-radius:14px 14px 0 0; box-shadow:0 -6px 24px rgba(0,0,0,.18); padding:12px 14px calc(12px + env(safe-area-inset-bottom)); max-height:62vh; overflow:auto; }
+body:has(#sheet.on) .foot { padding-bottom:240px; }
 @media (max-width:520px) { main { padding:8px; } section.card { padding:12px; } .hide-sm { display:none; } th, td { padding:5px 4px; } }
 @media print {
-  .top, .tabs, .foot, .noprint, #toast { display:none !important; }
+  .top, .tabs, .foot, .noprint, #toast, #sheet { display:none !important; }
+  button.chip { border:0; }
   body { background:#fff; font-size:11pt; } main { max-width:none; padding:0; }
   section.card { border:0; padding:0; } .month { break-inside:avoid-page; } .month h3 { position:static; }
 }
+a { color: var(--acc); }

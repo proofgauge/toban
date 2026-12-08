@@ -3,23 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- 外部への通信をブラウザに禁止させる（connect-src 'none'）。フォント・画像・スクリプトもすべてこのファイルの中にある。 -->
+<!-- 外部への通信をブラウザに禁止させる（connect-src 'none'）。内閣府の祝日CSVも、ブラウザからは直接取得できない（CORS）ため、通信は一切許可しない。フォント・画像・スクリプトもすべてこのファイルの中にある。 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
-<title>とうばん — 当番表を公平に（データは端末の外に出ません）</title>
+<title>とうばん — 当番表を公平に（データはこのPCの外に出ません）</title>
 <style>/*STYLE*/</style>
 </head>
 <body>
 <header class="top">
   <div class="brand"><span class="logo" aria-hidden="true">当</span><div><h1>とうばん</h1><p class="sub">PTA・子ども会・スポ少の当番表を公平に</p></div></div>
-  <p class="lock" title="このページは外部と通信しません">通信なし・データはこの端末だけ</p>
+  <div class="row noprint"><p class="lock" title="このアプリは外部と通信しません">通信なし・データはこのPCだけ</p><button class="btn small" data-act="savejson">保存</button><button class="btn small" data-act="open">読込</button></div>
 </header>
 <nav class="tabs" id="tabs" aria-label="画面">
   <button data-tab="home">はじめに</button><button data-tab="families">家庭</button><button data-tab="duties">当番</button><button data-tab="rules">ルール</button><button data-tab="result">作成・結果</button>
 </nav>
 <main id="main"></main>
+<div id="sheet" aria-live="polite"></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<footer class="foot">toban v0.1 · MIT License · proofgauge · <span id="savestate"></span></footer>
+<input type="file" id="f-json" accept=".json,application/json" hidden>
+<input type="file" id="f-csv" accept=".csv,text/csv" hidden>
+<input type="file" id="f-hol" accept=".csv,text/csv,text/plain" hidden>
+<footer class="foot">toban v0.2 · MIT License · proofgauge · <span id="savestate"></span></footer>
 <script>/*SCRIPTS*/</script>
 </body>
 </html>
