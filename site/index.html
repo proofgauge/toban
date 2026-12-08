@@ -1,0 +1,1638 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 外部への通信をブラウザに禁止させる（connect-src 'none'）。フォント・画像・スクリプトもすべてこのファイルの中にある。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>とうばん — 当番表を公平に（データは端末の外に出ません）</title>
+<style>:root { --bg:#f7f6f2; --card:#fff; --ink:#1f2328; --mute:#5f6670; --line:#dedbd2; --acc:#1d6b52; --acc2:#e8f3ee; --warn:#a1411d; --warnbg:#fbeee8; --bad:#9a1c1c; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin:0; font-family: system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif; background:var(--bg); color:var(--ink); font-size:16px; line-height:1.6; }
+.top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; padding:12px 16px 8px; background:var(--card); border-bottom:1px solid var(--line); }
+.brand { display:flex; align-items:center; gap:10px; }
+.logo { display:inline-grid; place-items:center; width:38px; height:38px; border-radius:10px; background:var(--acc); color:#fff; font-weight:700; font-size:20px; }
+h1 { font-size:20px; margin:0; letter-spacing:.04em; }
+.sub { margin:0; font-size:12px; color:var(--mute); }
+.lock { margin:0; font-size:12px; color:var(--acc); background:var(--acc2); border-radius:999px; padding:3px 10px; }
+.tabs { position:sticky; top:0; z-index:5; display:flex; overflow-x:auto; gap:4px; padding:6px 8px; background:var(--card); border-bottom:1px solid var(--line); }
+.tabs button { flex:0 0 auto; border:0; background:transparent; padding:8px 12px; border-radius:8px; font-size:15px; color:var(--mute); cursor:pointer; }
+.tabs button.on { background:var(--acc); color:#fff; }
+main { max-width:960px; margin:0 auto; padding:12px; }
+section.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin:0 0 12px; }
+h2 { font-size:18px; margin:0 0 8px; } h3 { font-size:16px; margin:12px 0 6px; }
+p { margin:6px 0; } .mute { color:var(--mute); font-size:14px; } .small { font-size:13px; }
+.row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.grid2 { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:8px 12px; }
+label { font-size:14px; color:var(--mute); display:block; }
+label > input, label > select, label > textarea { display:block; width:100%; margin-top:2px; }
+input, select, textarea { font: inherit; font-size:16px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+textarea { width:100%; min-height:80px; }
+input[type=checkbox] { width:20px; height:20px; vertical-align:middle; }
+.chk { display:inline-flex; align-items:center; gap:4px; margin:2px 8px 2px 0; color:var(--ink); }
+button.btn { font:inherit; font-size:15px; border:1px solid var(--acc); color:var(--acc); background:#fff; border-radius:10px; padding:9px 14px; cursor:pointer; }
+button.btn.main { background:var(--acc); color:#fff; } button.btn.danger { border-color:var(--bad); color:var(--bad); }
+button.btn.small { padding:4px 10px; font-size:13px; }
+details.item { border:1px solid var(--line); border-radius:10px; margin:6px 0; background:#fff; }
+details.item > summary { padding:10px 12px; cursor:pointer; list-style:none; display:flex; justify-content:space-between; gap:8px; }
+details.item > summary::-webkit-details-marker { display:none; }
+details.item[open] > summary { border-bottom:1px solid var(--line); }
+details.item .body { padding:10px 12px; }
+.tag { display:inline-block; font-size:12px; padding:1px 8px; border-radius:999px; background:#eef0f2; color:#3a4048; margin-left:4px; }
+.tag.acc { background:var(--acc2); color:var(--acc); } .tag.warn { background:var(--warnbg); color:var(--warn); }
+.note { background:var(--acc2); border-radius:10px; padding:10px 12px; font-size:14px; }
+.warnbox { background:var(--warnbg); color:var(--warn); border-radius:10px; padding:10px 12px; font-size:14px; }
+.err { color:var(--bad); font-size:14px; }
+table { border-collapse:collapse; width:100%; font-size:14px; }
+th, td { border-bottom:1px solid var(--line); padding:6px 6px; text-align:left; vertical-align:top; }
+th { background:#faf9f6; font-weight:600; }
+td.num, th.num { text-align:right; font-variant-numeric: tabular-nums; }
+.cmp td.good { color:var(--acc); font-weight:700; }
+.scroll { overflow-x:auto; }
+.kpis { display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:8px; }
+.kpi { background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px; }
+.kpi b { display:block; font-size:22px; } .kpi span { font-size:12px; color:var(--mute); }
+.kpi .from { font-size:13px; color:var(--mute); text-decoration: line-through; margin-right:6px; }
+.chart { width:100%; height:auto; background:#fff; border:1px solid var(--line); border-radius:10px; }
+.month h3 { position:sticky; top:48px; background:var(--bg); padding:4px 0; }
+.fam-ex { border-bottom:1px solid var(--line); padding:8px 0; font-size:14px; }
+.fam-ex b { font-size:15px; }
+#toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:#222; color:#fff; padding:8px 14px; border-radius:10px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; max-width:90vw; }
+#toast.on { opacity:.95; }
+.foot { text-align:center; color:var(--mute); font-size:12px; padding:16px; }
+code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size:13px; }
+pre { white-space:pre-wrap; background:#f3f2ee; padding:8px; border-radius:8px; max-height:300px; overflow:auto; }
+@media (max-width:520px) { main { padding:8px; } section.card { padding:12px; } .hide-sm { display:none; } th, td { padding:5px 4px; } }
+@media print {
+  .top, .tabs, .foot, .noprint, #toast { display:none !important; }
+  body { background:#fff; font-size:11pt; } main { max-width:none; padding:0; }
+  section.card { border:0; padding:0; } .month { break-inside:avoid-page; } .month h3 { position:static; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true">当</span><div><h1>とうばん</h1><p class="sub">PTA・子ども会・スポ少の当番表を公平に</p></div></div>
+  <p class="lock" title="このページは外部と通信しません">通信なし・データはこの端末だけ</p>
+</header>
+<nav class="tabs" id="tabs" aria-label="画面">
+  <button data-tab="home">はじめに</button><button data-tab="families">家庭</button><button data-tab="duties">当番</button><button data-tab="rules">ルール</button><button data-tab="result">作成・結果</button>
+</nav>
+<main id="main"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<footer class="foot">toban v0.1 · MIT License · proofgauge · <span id="savestate"></span></footer>
+<script>/* ---- src/util.js ---- */
+/* toban — util.js : 日付・乱数などの小道具（外部依存なし） */
+(function (T) {
+  'use strict';
+
+  const DAY = 86400000;
+
+  /** "YYYY-MM-DD" → 1970-01-01 からの通し日数（UTC基準なのでタイムゾーンに左右されない） */
+  function dayNum(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+    if (!m) throw new Error('日付の形式が正しくありません: ' + iso + '（例 2027-04-08）');
+    const t = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    const d = new Date(t);
+    if (d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3]) throw new Error('存在しない日付です: ' + iso);
+    return Math.round(t / DAY);
+  }
+  function isoOf(n) {
+    const d = new Date(n * DAY);
+    return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+  }
+  /** 0=日 1=月 … 6=土 */
+  function weekday(iso) { return new Date(dayNum(iso) * DAY).getUTCDay(); }
+  function month(iso) { return +iso.slice(5, 7); }
+  function isValidDate(iso) { try { dayNum(iso); return true; } catch (e) { return false; } }
+  function isValidTime(s) { return typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s); }
+
+  const WD = ['日', '月', '火', '水', '木', '金', '土'];
+  function fmtDate(iso) { return +iso.slice(5, 7) + '/' + +iso.slice(8, 10) + '(' + WD[weekday(iso)] + ')'; }
+
+  /** 再現できる乱数（mulberry32） */
+  function rng(seed) {
+    let a = (seed >>> 0) || 1;
+    const f = function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    f.int = (n) => Math.floor(f() * n);
+    f.pick = (arr) => arr[Math.floor(f() * arr.length)];
+    return f;
+  }
+
+  function round(x, d) { const p = Math.pow(10, d === undefined ? 2 : d); return Math.round(x * p) / p; }
+
+  T.util = { DAY, dayNum, isoOf, weekday, month, isValidDate, isValidTime, fmtDate, WD, rng, round };
+})(globalThis.Toban = globalThis.Toban || {});
+
+/* ---- src/rules.js ---- */
+/* toban — rules.js : ルールJSONの定義・検証・対象の判定
+ * 普通の日本語のルール（例「低学年の親は平日朝の旗当番を優先」）を Grok Bot のスキルがこの形に変換し、
+ * ここで機械的に検品する。通らないルールは使わない。 */
+(function (T) {
+  'use strict';
+  const U = T.util;
+
+  const RULE_TYPES = {
+    prefer: { desc: '対象の家庭を、対象の当番に優先して入れる（なるべく）', fields: ['who', 'duty'], levels: ['soft'] },
+    avoid: { desc: '対象の家庭を、対象の当番に入れない（hard）／なるべく入れない（soft）', fields: ['who', 'duty'], levels: ['hard', 'soft'] },
+    require_skill: { desc: '対象の当番には、指定の「できること」を持つ家庭だけを入れる', fields: ['duty', 'skills'], levels: ['hard'] },
+    max_count: { desc: '対象の家庭が対象の当番に入る回数の上限（年または月あたり）', fields: ['who', 'duty', 'max', 'per'], levels: ['hard', 'soft'] },
+    min_gap_days: { desc: '同じ家庭の当番と当番の間を、少なくとも何日あけるか', fields: ['days'], levels: ['hard', 'soft'] },
+    pair: { desc: '2家庭を同じ日にしない（apart）／なるべく同じ当番にする（together）', fields: ['families', 'mode'], levels: ['hard', 'soft'] },
+    load_factor: { desc: '対象の家庭の「負担の持ち分」を何倍にするか（0.5なら半分、0なら免除）', fields: ['who', 'factor'], levels: ['hard'] },
+    sibling_mode: { desc: 'きょうだいを1家庭として数える（family）か、子どもの人数分数える（per_child）か', fields: ['mode'], levels: ['hard'] }
+  };
+  const COMMON = ['id', 'type', 'text', 'level', 'weight', 'note'];
+  const WHO_KEYS = ['all', 'families', 'grades', 'bands', 'tags', 'skills', 'exempt', 'not'];
+  const DUTY_KEYS = ['all', 'types', 'weekdays', 'months', 'dates', 'time'];
+  const EXEMPT_CATEGORIES = ['乳幼児', '介護', 'ひとり親', '本人の事情', 'その他'];
+
+  function bandsOf(project) { return T.model ? T.model.settingsOf(project).gradeBands : ((project.settings && project.settings.gradeBands) || {}); }
+  function isObj(x) { return x && typeof x === 'object' && !Array.isArray(x); }
+  function strArr(x) { return Array.isArray(x) && x.length > 0 && x.every((s) => typeof s === 'string' && s.trim() !== ''); }
+  function intArr(x, lo, hi) { return Array.isArray(x) && x.length > 0 && x.every((n) => Number.isInteger(n) && n >= lo && n <= hi); }
+
+  /** 家庭の参照（id または名簿上の名前）を解決する。見つからない／同名が複数 → エラー文 */
+  function resolveFamily(ref, project) {
+    const fams = (project && project.families) || [];
+    const byId = fams.filter((f) => f.id === ref);
+    if (byId.length === 1) return { family: byId[0] };
+    const strip = (s) => String(s).replace(/(さん|さま|様|家)$/u, '').trim();
+    const byName = fams.filter((f) => f.name === ref || strip(f.name) === strip(ref));
+    if (byName.length === 1) return { family: byName[0] };
+    if (byName.length > 1) return { error: '「' + ref + '」は名簿に' + byName.length + '件あります（' + byName.map((f) => f.id).join('、') + '）。idで指定してください' };
+    return { error: '「' + ref + '」は名簿にありません' };
+  }
+
+  function checkWho(sel, path, errs, warns, project) {
+    if (!isObj(sel)) { errs.push(path + ' はオブジェクトにしてください（例 {"all": true}）'); return; }
+    const keys = Object.keys(sel);
+    if (keys.length === 0) errs.push(path + ' が空です。全家庭なら {"all": true}');
+    for (const k of keys) {
+      if (!WHO_KEYS.includes(k)) { errs.push(path + ' に使えないキー「' + k + '」があります（使えるのは ' + WHO_KEYS.join(', ') + '）'); continue; }
+      const v = sel[k];
+      if (k === 'all') { if (v !== true) errs.push(path + '.all は true のみ'); }
+      else if (k === 'grades') { if (!intArr(v, 1, 9)) errs.push(path + '.grades は 1〜9 の整数の配列'); }
+      else if (k === 'not') checkWho(v, path + '.not', errs, warns, project);
+      else if (!strArr(v)) errs.push(path + '.' + k + ' は文字列の配列にしてください');
+      else if (project) {
+        if (k === 'families') for (const r of v) { const res = resolveFamily(r, project); if (res.error) errs.push(path + '.families: ' + res.error); }
+        if (k === 'bands') { const b = bandsOf(project); for (const n of v) if (!b[n]) errs.push(path + '.bands: 学年のまとまり「' + n + '」が設定にありません（設定 gradeBands: ' + Object.keys(b).join('、') + '）'); }
+        if (k === 'tags') { const all = new Set(); (project.families || []).forEach((f) => (f.tags || []).forEach((t) => all.add(t))); for (const t of v) if (!all.has(t)) warns.push(path + '.tags: 「' + t + '」の付いた家庭はまだいません'); }
+        if (k === 'skills') { const all = new Set(); (project.families || []).forEach((f) => (f.skills || []).forEach((t) => all.add(t))); for (const t of v) if (!all.has(t)) warns.push(path + '.skills: 「' + t + '」ができる家庭はまだいません'); }
+        if (k === 'exempt') for (const c of v) if (!EXEMPT_CATEGORIES.includes(c)) errs.push(path + '.exempt: 区分「' + c + '」はありません（' + EXEMPT_CATEGORIES.join('、') + '）');
+      }
+    }
+  }
+
+  function checkDuty(sel, path, errs, warns, project) {
+    if (!isObj(sel)) { errs.push(path + ' はオブジェクトにしてください（例 {"types": ["hata"]}）'); return; }
+    const keys = Object.keys(sel);
+    if (keys.length === 0) errs.push(path + ' が空です。すべての当番なら {"all": true}');
+    for (const k of keys) {
+      if (!DUTY_KEYS.includes(k)) { errs.push(path + ' に使えないキー「' + k + '」があります（使えるのは ' + DUTY_KEYS.join(', ') + '）'); continue; }
+      const v = sel[k];
+      if (k === 'all') { if (v !== true) errs.push(path + '.all は true のみ'); }
+      else if (k === 'weekdays') { if (!intArr(v, 0, 6)) errs.push(path + '.weekdays は 0(日)〜6(土) の整数の配列'); }
+      else if (k === 'months') { if (!intArr(v, 1, 12)) errs.push(path + '.months は 1〜12 の整数の配列'); }
+      else if (k === 'dates') { if (!strArr(v) || !v.every(U.isValidDate)) errs.push(path + '.dates は "YYYY-MM-DD" の配列'); }
+      else if (k === 'time') { if (!['morning', 'afternoon', 'evening'].includes(v)) errs.push(path + '.time は morning / afternoon / evening のどれか'); }
+      else if (k === 'types') {
+        if (!strArr(v)) errs.push(path + '.types は当番の種類idの配列');
+        else if (project) { const ids = new Set((project.dutyTypes || []).map((t) => t.id)); for (const t of v) if (!ids.has(t)) errs.push(path + '.types: 当番の種類「' + t + '」がありません（' + [...ids].join('、') + '）'); }
+      }
+    }
+  }
+
+  /** ルール1件を検査する。errors が空なら使える。 */
+  function validateRule(r, project) {
+    const errs = [], warns = [];
+    if (!isObj(r)) return { errors: ['ルールはオブジェクトにしてください'], warnings: [] };
+    const spec = RULE_TYPES[r.type];
+    if (!spec) return { errors: ['type「' + r.type + '」は使えません（' + Object.keys(RULE_TYPES).join(', ') + '）'], warnings: [] };
+    for (const k of Object.keys(r)) if (!COMMON.includes(k) && !spec.fields.includes(k) && !(r.type === 'max_count' && k === 'per') && !(r.type === 'pair' && k === 'scope')) errs.push(r.type + ' に使えないキー「' + k + '」があります');
+    if (typeof r.id !== 'string' || !/^[a-z0-9][a-z0-9-]{0,47}$/.test(r.id)) errs.push('id は英小文字・数字・ハイフン（48字まで）にしてください');
+    if (typeof r.text !== 'string' || r.text.trim() === '') errs.push('text に元の日本語の文を入れてください');
+    const level = r.level === undefined ? spec.levels[0] : r.level;
+    if (!spec.levels.includes(level)) errs.push(r.type + ' の level は ' + spec.levels.join(' / ') + ' のどれか');
+    if (r.weight !== undefined && (typeof r.weight !== 'number' || !(r.weight > 0) || r.weight > 100)) errs.push('weight は 0より大きく100以下の数');
+    if (r.weight !== undefined && level === 'hard') warns.push('hard のルールでは weight は使われません');
+    for (const f of spec.fields) if (r[f] === undefined && !(r.type === 'max_count' && f === 'per')) errs.push(r.type + ' には「' + f + '」が必要です');
+    if (r.who !== undefined) checkWho(r.who, 'who', errs, warns, project);
+    if (r.duty !== undefined) checkDuty(r.duty, 'duty', errs, warns, project);
+    switch (r.type) {
+      case 'require_skill': if (!strArr(r.skills)) errs.push('skills は文字列の配列'); break;
+      case 'max_count':
+        if (!Number.isInteger(r.max) || r.max < 0 || r.max > 366) errs.push('max は 0〜366 の整数');
+        if (r.per !== undefined && !['year', 'month'].includes(r.per)) errs.push('per は year（期間全体）か month');
+        break;
+      case 'min_gap_days': if (!Number.isInteger(r.days) || r.days < 0 || r.days > 180) errs.push('days は 0〜180 の整数'); break;
+      case 'pair':
+        if (!strArr(r.families) || r.families.length !== 2) errs.push('families は2家庭の配列');
+        else {
+          if (r.families[0] === r.families[1]) errs.push('families に同じ家庭が2回入っています');
+          if (project) for (const ref of r.families) { const res = resolveFamily(ref, project); if (res.error) errs.push('families: ' + res.error); }
+        }
+        if (!['apart', 'together'].includes(r.mode)) errs.push('mode は apart（同じ日にしない）か together（なるべく同じ当番）');
+        if (r.mode === 'together' && level === 'hard') errs.push('together は soft のみです（必ず一緒にすると組めなくなることが多いため）');
+        if (r.scope !== undefined && r.scope !== 'day') errs.push('scope は day のみ');
+        break;
+      case 'load_factor': if (typeof r.factor !== 'number' || r.factor < 0 || r.factor > 3) errs.push('factor は 0〜3 の数（0.5なら半分、0なら免除）'); break;
+      case 'sibling_mode': if (!['family', 'per_child'].includes(r.mode)) errs.push('mode は family（1家庭で1人分）か per_child（子どもの人数分）'); break;
+    }
+    return { errors: errs, warnings: warns };
+  }
+
+  /** ルール一覧を検査する。project を渡すと名簿・当番の種類との突き合わせもする。 */
+  function validateRules(rules, project) {
+    const out = { ok: true, errors: [], warnings: [] };
+    if (!Array.isArray(rules)) return { ok: false, errors: [{ index: -1, id: null, message: 'rules は配列にしてください' }], warnings: [] };
+    const seen = new Set();
+    rules.forEach((r, i) => {
+      const res = validateRule(r, project);
+      if (r && r.id) { if (seen.has(r.id)) res.errors.push('id「' + r.id + '」が重複しています'); seen.add(r.id); }
+      res.errors.forEach((m) => out.errors.push({ index: i, id: r && r.id, message: m }));
+      res.warnings.forEach((m) => out.warnings.push({ index: i, id: r && r.id, message: m }));
+    });
+    out.ok = out.errors.length === 0;
+    return out;
+  }
+
+  // ---- 判定 ----
+  function childGrades(fam) { return (fam.children || []).map((c) => c.grade); }
+
+  function matchWho(sel, fam, project) {
+    if (!sel) return true;
+    for (const k of Object.keys(sel)) {
+      const v = sel[k];
+      if (k === 'all') continue;
+      if (k === 'families') { if (!v.some((ref) => { const r = resolveFamily(ref, project); return r.family && r.family.id === fam.id; })) return false; }
+      else if (k === 'grades') { const g = childGrades(fam); if (!v.some((x) => g.includes(x))) return false; }
+      else if (k === 'bands') {
+        const bands = bandsOf(project); const g = childGrades(fam);
+        if (!v.some((b) => (bands[b] || []).some((x) => g.includes(x)))) return false;
+      }
+      else if (k === 'tags') { if (!v.some((t) => (fam.tags || []).includes(t))) return false; }
+      else if (k === 'skills') { if (!v.some((t) => (fam.skills || []).includes(t))) return false; }
+      else if (k === 'exempt') { if (!(fam.exempt && v.includes(fam.exempt.category))) return false; }
+      else if (k === 'not') { if (matchWho(v, fam, project)) return false; }
+    }
+    return true;
+  }
+
+  function timeBand(hhmm) {
+    if (!hhmm) return null;
+    const h = +hhmm.slice(0, 2);
+    return h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
+  }
+
+  function matchDuty(sel, duty) {
+    if (!sel) return true;
+    for (const k of Object.keys(sel)) {
+      const v = sel[k];
+      if (k === 'all') continue;
+      if (k === 'types' && !v.includes(duty.type)) return false;
+      if (k === 'weekdays' && !v.includes(U.weekday(duty.date))) return false;
+      if (k === 'months' && !v.includes(U.month(duty.date))) return false;
+      if (k === 'dates' && !v.includes(duty.date)) return false;
+      if (k === 'time' && timeBand(duty.start) !== v) return false;
+    }
+    return true;
+  }
+
+  T.rules = { RULE_TYPES, WHO_KEYS, DUTY_KEYS, EXEMPT_CATEGORIES, validateRule, validateRules, matchWho, matchDuty, resolveFamily, timeBand };
+})(globalThis.Toban = globalThis.Toban || {});
+
+/* ---- src/model.js ---- */
+/* toban — model.js : プロジェクトJSONの検査と、ソルバー用の内部モデルへの変換 */
+(function (T) {
+  'use strict';
+  const U = T.util, R = T.rules;
+
+  const DEFAULT_SETTINGS = {
+    siblingMode: 'family',        // きょうだいは1家庭で1人分
+    minGapDays: 7,                // 同じ家庭の当番の間を最低何日あけるか（hard）
+    softGapDays: 28,              // これより近いと「詰まっている」として少し避ける（soft）
+    gapWeight: 3,                 // 詰まりを避ける強さ
+    historyWeight: 0.5,           // 前年度の負担をどれだけ引き継ぐか（0〜1）
+    newFamilyHistory: 'mean',     // 前年度の記録がない家庭: mean（平均とみなす）/ zero
+    gradeBands: { '低学年': [1, 2], '中学年': [3, 4], '高学年': [5, 6] },
+    exemptFactors: { '乳幼児': 0.5, '介護': 0.5, 'ひとり親': 1, '本人の事情': 0.5, 'その他': 1 },
+    volunteerBonus: 2             // 本人が「やってもいい」と手を挙げた当番に入れやすくする強さ
+  };
+
+  function settingsOf(project) {
+    const s = Object.assign({}, DEFAULT_SETTINGS, project.settings || {});
+    s.gradeBands = Object.assign({}, DEFAULT_SETTINGS.gradeBands, (project.settings || {}).gradeBands || {});
+    s.exemptFactors = Object.assign({}, DEFAULT_SETTINGS.exemptFactors, (project.settings || {}).exemptFactors || {});
+    return s;
+  }
+
+  /** プロジェクト全体の検査。errors が空なら当番表を作れる。 */
+  function validateProject(p) {
+    const errs = [], warns = [];
+    if (!p || typeof p !== 'object') return { ok: false, errors: ['データが空です'], warnings: [] };
+    const fams = p.families || [], types = p.dutyTypes || [], duties = p.duties || [];
+    if (!Array.isArray(fams) || fams.length === 0) errs.push('家庭が1件もありません');
+    if (!Array.isArray(types) || types.length === 0) errs.push('当番の種類が1件もありません');
+    if (!Array.isArray(duties) || duties.length === 0) errs.push('当番の日程が1件もありません');
+    const fid = new Set();
+    fams.forEach((f, i) => {
+      const w = '家庭' + (i + 1) + (f && f.name ? '（' + f.name + '）' : '');
+      if (!f || typeof f.id !== 'string' || !f.id) { errs.push(w + ': id がありません'); return; }
+      if (fid.has(f.id)) errs.push(w + ': id「' + f.id + '」が重複しています'); fid.add(f.id);
+      if (typeof f.name !== 'string' || !f.name.trim()) errs.push(w + ': 名前（名簿上の呼び名）がありません');
+      (f.children || []).forEach((c) => { if (!Number.isInteger(c.grade) || c.grade < 1 || c.grade > 9) errs.push(w + ': 子どもの学年は1〜9の整数'); });
+      (f.ngWeekdays || []).forEach((d) => { if (!Number.isInteger(d) || d < 0 || d > 6) errs.push(w + ': NG曜日は0(日)〜6(土)'); });
+      (f.ngDates || []).forEach((d) => { if (!U.isValidDate(d)) errs.push(w + ': NG日「' + d + '」が日付ではありません'); });
+      if (f.exempt) {
+        if (!R.EXEMPT_CATEGORIES.includes(f.exempt.category)) errs.push(w + ': 免除・軽減の区分「' + f.exempt.category + '」はありません');
+        if (f.exempt.factor !== undefined && !(typeof f.exempt.factor === 'number' && f.exempt.factor >= 0 && f.exempt.factor <= 1)) errs.push(w + ': 軽減の係数は0〜1');
+        ['from', 'to'].forEach((k) => { if (f.exempt[k] && !U.isValidDate(f.exempt[k])) errs.push(w + ': 免除期間の日付が正しくありません'); });
+      }
+      if (f.history !== undefined && f.history !== null && !(typeof f.history === 'number' && f.history >= 0)) errs.push(w + ': 前年度の負担は0以上の数');
+    });
+    const tid = new Set();
+    types.forEach((t, i) => {
+      const w = '当番の種類' + (i + 1) + (t && t.name ? '（' + t.name + '）' : '');
+      if (!t || typeof t.id !== 'string' || !/^[a-z0-9][a-z0-9_-]*$/.test(t.id)) { errs.push(w + ': id は英小文字・数字'); return; }
+      if (tid.has(t.id)) errs.push(w + ': id「' + t.id + '」が重複'); tid.add(t.id);
+      if (!(typeof t.burden === 'number' && t.burden > 0 && t.burden <= 20)) errs.push(w + ': 負担（burden）は0より大きく20以下');
+      if (!(Number.isInteger(t.slots) && t.slots >= 1 && t.slots <= 50)) errs.push(w + ': 人数（slots）は1〜50');
+      ['start', 'end'].forEach((k) => { if (t[k] && !U.isValidTime(t[k])) errs.push(w + ': 時刻は HH:MM'); });
+    });
+    const did = new Set();
+    duties.forEach((d, i) => {
+      const w = '当番' + (i + 1) + (d && d.date ? '（' + d.date + '）' : '');
+      if (!d || !tid.has(d.type)) errs.push(w + ': 当番の種類「' + (d && d.type) + '」がありません');
+      if (!d || !U.isValidDate(d.date)) errs.push(w + ': 日付が正しくありません');
+      if (d && d.id) { if (did.has(d.id)) errs.push(w + ': id 重複'); did.add(d.id); }
+      if (d && d.slots !== undefined && !(Number.isInteger(d.slots) && d.slots >= 1 && d.slots <= 50)) errs.push(w + ': 人数は1〜50');
+    });
+    const s = settingsOf(p);
+    if (!['family', 'per_child'].includes(s.siblingMode)) errs.push('設定 siblingMode は family か per_child');
+    if (!(Number.isInteger(s.minGapDays) && s.minGapDays >= 0)) errs.push('設定 minGapDays は0以上の整数');
+    if (!(s.historyWeight >= 0 && s.historyWeight <= 1)) errs.push('設定 historyWeight は0〜1');
+    const rv = R.validateRules(p.rules || [], p);
+    rv.errors.forEach((e) => errs.push('ルール' + (e.index + 1) + (e.id ? '（' + e.id + '）' : '') + ': ' + e.message));
+    rv.warnings.forEach((e) => warns.push('ルール' + (e.index + 1) + (e.id ? '（' + e.id + '）' : '') + ': ' + e.message));
+    return { ok: errs.length === 0, errors: errs, warnings: warns };
+  }
+
+  /** ソルバー用の内部モデルを作る（検査済みのプロジェクトが前提） */
+  function prepare(project) {
+    const v = validateProject(project);
+    if (!v.ok) { const e = new Error('入力に誤りがあります:\n' + v.errors.join('\n')); e.errors = v.errors; throw e; }
+    const s = settingsOf(project);
+    const rules = project.rules || [];
+    for (const r of rules) {
+      if (r.type === 'sibling_mode') s.siblingMode = r.mode;
+      if (r.type === 'min_gap_days' && (r.level || 'hard') === 'hard') s.minGapDays = r.days;
+      if (r.type === 'min_gap_days' && r.level === 'soft') s.softGapDays = r.days;
+    }
+    const typeById = {}; project.dutyTypes.forEach((t) => { typeById[t.id] = t; });
+    const duties = project.duties.map((d, i) => {
+      const t = typeById[d.type];
+      return {
+        id: d.id || ('d' + String(i + 1).padStart(4, '0')), idx: i, type: d.type, typeName: t.name, date: d.date, day: U.dayNum(d.date),
+        burden: d.burden !== undefined ? d.burden : t.burden, slots: d.slots !== undefined ? d.slots : t.slots,
+        start: d.start || t.start || '', end: d.end || t.end || '', place: d.place || t.place || '', note: d.note || '',
+        skills: (t.skills || []).slice()
+      };
+    }).sort((a, b) => a.day - b.day || a.type.localeCompare(b.type));
+    duties.forEach((d, i) => { d.idx = i; });
+    for (const r of rules) if (r.type === 'require_skill') duties.forEach((d) => { if (R.matchDuty(r.duty, d)) r.skills.forEach((k) => { if (!d.skills.includes(k)) d.skills.push(k); }); });
+
+    const F = project.families.length, D = duties.length;
+    const totalBurden = duties.reduce((a, d) => a + d.burden * d.slots, 0);
+    const elig = new Uint8Array(F * D);
+    const pref = new Float64Array(F * D);
+    const fams = project.families.map((f, i) => {
+      const fam = { id: f.id, name: f.name, idx: i, src: f, notes: [], blocked: {}, weight: 1 };
+      fam.base = s.siblingMode === 'per_child' ? Math.max(1, (f.children || []).length) : 1;
+      if (s.siblingMode === 'per_child' && (f.children || []).length > 1) fam.notes.push('きょうだい' + f.children.length + '人分として数える設定');
+      if (s.siblingMode === 'family' && (f.children || []).length > 1) fam.notes.push('きょうだい' + f.children.length + '人でも1家庭分として数える設定');
+      let factor = 1;
+      if (f.exempt && !f.exempt.from && !f.exempt.to) {
+        factor = f.exempt.factor !== undefined ? f.exempt.factor : s.exemptFactors[f.exempt.category];
+        if (factor === undefined) factor = 1;
+        if (factor < 1) fam.notes.push(factor === 0 ? '「' + f.exempt.category + '」で免除' : '「' + f.exempt.category + '」で負担を' + U.round(factor * 100, 0) + '%に軽減');
+      }
+      for (const r of rules) if (r.type === 'load_factor' && R.matchWho(r.who, f, project)) { factor *= r.factor; fam.notes.push('ルール「' + r.text + '」で持ち分×' + r.factor); }
+      fam.factor = factor;
+      return fam;
+    });
+
+    const famRule = (r, f) => R.matchWho(r.who, f.src, project);
+    for (const fam of fams) {
+      const f = fam.src, ngW = new Set(f.ngWeekdays || []), ngD = new Set(f.ngDates || []);
+      const ex = f.exempt && (f.exempt.from || f.exempt.to) ? { from: f.exempt.from ? U.dayNum(f.exempt.from) : -1e9, to: f.exempt.to ? U.dayNum(f.exempt.to) : 1e9, cat: f.exempt.category } : null;
+      let outsideBurden = 0;
+      for (const d of duties) {
+        const k = fam.idx * D + d.idx;
+        let why = null;
+        if (fam.factor === 0) why = '免除';
+        else if (ex && d.day >= ex.from && d.day <= ex.to) why = '免除期間（' + ex.cat + '）';
+        else if (ngW.has(U.weekday(d.date))) why = U.WD[U.weekday(d.date)] + '曜NG';
+        else if (ngD.has(d.date)) why = 'NG日';
+        else if (d.skills.some((sk) => !(f.skills || []).includes(sk))) why = d.skills.join('・') + 'が必要';
+        else for (const r of rules) if (r.type === 'avoid' && (r.level || 'hard') === 'hard' && famRule(r, fam) && R.matchDuty(r.duty, d)) { why = 'ルール「' + r.text + '」'; break; }
+        if (!why || why.indexOf('免除期間') !== 0) outsideBurden += d.burden * d.slots;
+        if (why) { fam.blocked[why] = (fam.blocked[why] || 0) + 1; continue; }
+        elig[k] = 1;
+        let p = 0;
+        for (const r of rules) {
+          if (r.type === 'prefer' && famRule(r, fam) && R.matchDuty(r.duty, d)) p -= (r.weight || 1);
+          if (r.type === 'avoid' && r.level === 'soft' && famRule(r, fam) && R.matchDuty(r.duty, d)) p += (r.weight || 1);
+        }
+        if ((f.volunteer || []).includes(d.type)) p -= s.volunteerBonus;
+        pref[k] = p;
+      }
+      if (ex && fam.factor > 0) {
+        const share = totalBurden > 0 ? outsideBurden / totalBurden : 1;
+        fam.factor *= share;
+        fam.notes.push('免除期間（' + ex.cat + '）があるため、持ち分を期間外の割合 ' + U.round(share * 100, 0) + '% に調整');
+      }
+      fam.weight = fam.base * fam.factor;
+      fam.eligibleCount = 0; for (let d = 0; d < D; d++) fam.eligibleCount += elig[fam.idx * D + d];
+    }
+
+    // 前年度の負担
+    const known = fams.filter((f) => typeof f.src.history === 'number');
+    const meanHist = known.length ? known.reduce((a, f) => a + f.src.history, 0) / known.length : 0;
+    for (const fam of fams) {
+      if (typeof fam.src.history === 'number') fam.hist = fam.src.history;
+      else { fam.hist = s.newFamilyHistory === 'mean' ? meanHist : 0; fam.histImputed = true; }
+      fam.histW = s.historyWeight * fam.hist * (fam.weight > 0 ? 1 : 0);
+    }
+
+    const maxRules = [], pairs = [];
+    for (const r of rules) {
+      if (r.type === 'max_count') {
+        const fs = fams.filter((f) => famRule(r, f)).map((f) => f.idx);
+        const ds = new Uint8Array(D); duties.forEach((d) => { if (R.matchDuty(r.duty, d)) ds[d.idx] = 1; });
+        maxRules.push({ rule: r, fams: new Set(fs), duties: ds, max: r.max, per: r.per || 'year', hard: (r.level || 'hard') === 'hard', weight: r.weight || 1 });
+      }
+      if (r.type === 'pair') {
+        const a = R.resolveFamily(r.families[0], project).family, b = R.resolveFamily(r.families[1], project).family;
+        pairs.push({ rule: r, a: project.families.indexOf(a), b: project.families.indexOf(b), mode: r.mode, hard: (r.level || 'hard') === 'hard' && r.mode === 'apart', weight: r.weight || 1 });
+      }
+    }
+    const slots = []; duties.forEach((d) => { for (let k = 0; k < d.slots; k++) slots.push({ d: d.idx, k }); });
+    return { project, settings: s, fams, duties, slots, elig, pref, maxRules, pairs, F, D, warnings: v.warnings, totalBurden };
+  }
+
+  T.model = { DEFAULT_SETTINGS, settingsOf, validateProject, prepare };
+})(globalThis.Toban = globalThis.Toban || {});
+
+/* ---- src/solver.js ---- */
+/* toban — solver.js : 当番の割り当て
+ * 方針: ①割り当て先の少ない枠から順に貪欲に埋める → ②埋まらない枠を「玉突き」で修復 → ③焼きなまし法（局所探索）で
+ * 公平さ・間隔・希望を同時に改善する。hard の条件（NG日・免除・必要なこと・最低間隔など）は一度も破らない。
+ * 目的関数 = Σ_家庭 (累積負担 − 目標×持ち分)² / 持ち分 ＋ 詰まりの罰 ＋ 希望/回避の点数 ＋ soft ルールの罰 */
+(function (T) {
+  'use strict';
+  const U = T.util;
+  const BIG = 1000;
+
+  function createState(m) {
+    const S = m.slots.length;
+    const st = {
+      m, slotFam: new Int32Array(S).fill(-1), famSlots: m.fams.map(() => []), onDuty: new Uint8Array(m.F * m.D),
+      load: new Float64Array(m.F)
+    };
+    let sumW = 0, sumH = 0;
+    m.fams.forEach((f) => { if (f.weight > 0) { sumW += f.weight; sumH += f.histW; } });
+    st.target = sumW > 0 ? (sumH + m.totalBurden) / sumW : 0; // 持ち分1あたりの目標累積負担
+    st.eligFams = m.duties.map((d) => m.fams.filter((f) => m.elig[f.idx * m.D + d.idx]).map((f) => f.idx));
+    return st;
+  }
+
+  function assign(st, s, f) {
+    const m = st.m, d = m.slots[s].d;
+    st.slotFam[s] = f; st.famSlots[f].push(s); st.onDuty[f * m.D + d] = 1; st.load[f] += m.duties[d].burden;
+  }
+  function unassign(st, s) {
+    const m = st.m, f = st.slotFam[s]; if (f < 0) return;
+    const d = m.slots[s].d, arr = st.famSlots[f];
+    arr.splice(arr.indexOf(s), 1); st.onDuty[f * m.D + d] = 0; st.load[f] -= m.duties[d].burden; st.slotFam[s] = -1;
+  }
+
+  function famDays(st, f) { const m = st.m; return st.famSlots[f].map((s) => m.duties[m.slots[s].d].day).sort((a, b) => a - b); }
+
+  function windowKey(m, d, per) { return per === 'month' ? m.duties[d].date.slice(0, 7) : 'all'; }
+
+  /** 家庭 f の現在の割り当てが hard の条件をすべて満たすか */
+  function famHardOK(st, f) {
+    const m = st.m, slots = st.famSlots[f], minGap = m.settings.minGapDays;
+    const seen = new Set();
+    for (const s of slots) { const d = m.slots[s].d; if (!m.elig[f * m.D + d] || seen.has(d)) return false; seen.add(d); }
+    if (slots.length > 1) {
+      const days = famDays(st, f);
+      for (let i = 1; i < days.length; i++) {
+        const g = days[i] - days[i - 1];
+        if (minGap > 0 ? g < minGap : false) return false;
+      }
+    }
+    for (const r of m.maxRules) {
+      if (!r.hard || !r.fams.has(f)) continue;
+      const cnt = {};
+      for (const s of slots) { const d = m.slots[s].d; if (!r.duties[d]) continue; const k = windowKey(m, d, r.per); cnt[k] = (cnt[k] || 0) + 1; if (cnt[k] > r.max) return false; }
+    }
+    for (const p of m.pairs) {
+      if (!p.hard || (p.a !== f && p.b !== f)) continue;
+      const other = p.a === f ? p.b : p.a;
+      const od = new Set(famDays(st, other));
+      for (const dd of famDays(st, f)) if (od.has(dd)) return false;
+    }
+    return true;
+  }
+
+  function famCost(st, f) {
+    const m = st.m, fam = m.fams[f], s = m.settings;
+    if (fam.weight <= 0) return st.famSlots[f].length * BIG;
+    const dev = fam.histW + st.load[f] - st.target * fam.weight;
+    let c = dev * dev / fam.weight;
+    const slots = st.famSlots[f];
+    for (const sl of slots) c += m.pref[f * m.D + m.slots[sl].d];
+    if (slots.length > 1 && s.softGapDays > 0) {
+      const days = famDays(st, f);
+      for (let i = 1; i < days.length; i++) { const g = days[i] - days[i - 1]; if (g < s.softGapDays) c += s.gapWeight * (s.softGapDays - g) / s.softGapDays; }
+    }
+    for (const r of m.maxRules) {
+      if (r.hard || !r.fams.has(f)) continue;
+      const cnt = {};
+      for (const sl of slots) { const d = m.slots[sl].d; if (r.duties[d]) { const k = windowKey(m, d, r.per); cnt[k] = (cnt[k] || 0) + 1; } }
+      for (const k in cnt) if (cnt[k] > r.max) c += (cnt[k] - r.max) * r.weight * 2;
+    }
+    return c;
+  }
+
+  function pairCost(st, p) {
+    if (p.hard) return 0;
+    const m = st.m;
+    if (p.mode === 'apart') {
+      const a = new Set(famDays(st, p.a)); let n = 0; for (const d of famDays(st, p.b)) if (a.has(d)) n++; return n * p.weight * 2;
+    }
+    // together: どちらか一方だけが入っている当番の数
+    const da = new Set(st.famSlots[p.a].map((s) => m.slots[s].d)), db = new Set(st.famSlots[p.b].map((s) => m.slots[s].d));
+    let n = 0; da.forEach((d) => { if (!db.has(d)) n++; }); db.forEach((d) => { if (!da.has(d)) n++; });
+    return n * p.weight * 0.5;
+  }
+
+  function localCost(st, fs) {
+    let c = 0; for (const f of fs) c += famCost(st, f);
+    for (const p of st.m.pairs) if (fs.includes(p.a) || fs.includes(p.b)) c += pairCost(st, p);
+    return c;
+  }
+  function totalCost(st) {
+    let c = 0; for (let f = 0; f < st.m.F; f++) c += famCost(st, f);
+    for (const p of st.m.pairs) c += pairCost(st, p);
+    for (let s = 0; s < st.slotFam.length; s++) if (st.slotFam[s] < 0) c += BIG;
+    return c;
+  }
+
+  function tryAssign(st, s, f) { assign(st, s, f); if (famHardOK(st, f)) return true; unassign(st, s); return false; }
+
+  function greedy(st, rnd) {
+    const m = st.m;
+    const order = m.slots.map((sl, i) => i);
+    const tight = m.duties.map((d) => st.eligFams[d.idx].length / d.slots);
+    order.sort((a, b) => tight[m.slots[a].d] - tight[m.slots[b].d] || m.duties[m.slots[a].d].day - m.duties[m.slots[b].d].day || a - b);
+    for (const s of order) {
+      const d = m.slots[s].d;
+      let best = -1, bestScore = Infinity;
+      for (const f of st.eligFams[d]) {
+        if (st.onDuty[f * m.D + d]) continue;
+        const before = famCost(st, f);
+        assign(st, s, f);
+        if (famHardOK(st, f)) {
+          const sc = famCost(st, f) - before + rnd() * 1e-3;
+          if (sc < bestScore) { bestScore = sc; best = f; }
+        }
+        unassign(st, s);
+      }
+      if (best >= 0) assign(st, s, best);
+    }
+  }
+
+  /** 埋まらなかった枠を、ほかの枠を1つ動かして空ける（玉突き） */
+  function repair(st, rnd) {
+    const m = st.m; let fixed = 0;
+    for (let s = 0; s < st.slotFam.length; s++) {
+      if (st.slotFam[s] >= 0) continue;
+      const d = m.slots[s].d;
+      const cands = st.eligFams[d].filter((f) => !st.onDuty[f * m.D + d]);
+      let done = false;
+      for (const f of cands) {
+        assign(st, s, f);
+        if (famHardOK(st, f)) { done = true; break; }
+        // f の他の枠を誰かに渡せば成立するか
+        for (const c of st.famSlots[f].slice()) {
+          if (c === s) continue;
+          const cd = m.slots[c].d;
+          unassign(st, c);
+          if (famHardOK(st, f)) {
+            for (const g of st.eligFams[cd]) {
+              if (g === f || st.onDuty[g * m.D + cd]) continue;
+              if (tryAssign(st, c, g)) { done = true; break; }
+            }
+          }
+          if (done) break;
+          assign(st, c, f);
+        }
+        if (done) break;
+        unassign(st, s);
+      }
+      if (done) fixed++;
+    }
+    return fixed;
+  }
+
+  function anneal(st, rnd, iters, t0) {
+    const m = st.m, S = st.slotFam.length;
+    let cur = totalCost(st), best = cur, bestSnap = Int32Array.from(st.slotFam);
+    let accepted = 0;
+    for (let it = 0; it < iters; it++) {
+      const temp = t0 * Math.pow(0.002, it / iters);
+      const s1 = rnd.int(S), f1 = st.slotFam[s1];
+      if (f1 < 0) continue;
+      const d1 = m.slots[s1].d;
+      if (rnd() < 0.5) {
+        // 付け替え
+        const el = st.eligFams[d1]; if (el.length < 2) continue;
+        const g = el[rnd.int(el.length)]; if (g === f1 || st.onDuty[g * m.D + d1]) continue;
+        const fs = [f1, g], before = localCost(st, fs);
+        unassign(st, s1); assign(st, s1, g);
+        if (!famHardOK(st, g)) { unassign(st, s1); assign(st, s1, f1); continue; }
+        const delta = localCost(st, fs) - before;
+        if (delta <= 0 || rnd() < Math.exp(-delta / temp)) { cur += delta; accepted++; }
+        else { unassign(st, s1); assign(st, s1, f1); }
+      } else {
+        // 入れ替え
+        const s2 = rnd.int(S), f2 = st.slotFam[s2];
+        if (f2 < 0 || f2 === f1) continue;
+        const d2 = m.slots[s2].d; if (d2 === d1) continue;
+        if (!m.elig[f1 * m.D + d2] || !m.elig[f2 * m.D + d1] || st.onDuty[f1 * m.D + d2] || st.onDuty[f2 * m.D + d1]) continue;
+        const fs = [f1, f2], before = localCost(st, fs);
+        unassign(st, s1); unassign(st, s2); assign(st, s1, f2); assign(st, s2, f1);
+        const ok = famHardOK(st, f1) && famHardOK(st, f2);
+        const delta = ok ? localCost(st, fs) - before : Infinity;
+        if (ok && (delta <= 0 || rnd() < Math.exp(-delta / temp))) { cur += delta; accepted++; }
+        else { unassign(st, s1); unassign(st, s2); assign(st, s1, f1); assign(st, s2, f2); }
+      }
+      if (cur < best - 1e-9) { best = cur; bestSnap = Int32Array.from(st.slotFam); }
+    }
+    return { bestSnap, accepted };
+  }
+
+  function loadSnapshot(st, snap) {
+    for (let s = 0; s < st.slotFam.length; s++) unassign(st, s);
+    for (let s = 0; s < snap.length; s++) if (snap[s] >= 0) assign(st, s, snap[s]);
+  }
+
+  /**
+   * 当番表を作る。
+   * @param project プロジェクトJSON
+   * @param opts { seed, iterations }
+   * @returns { model, slotFam, unfilled, cost, ms, seed, iterations }
+   */
+  function solve(project, opts) {
+    opts = opts || {};
+    const t0 = Date.now();
+    const m = T.model.prepare(project);
+    const seed = opts.seed !== undefined ? opts.seed : 1;
+    const rnd = U.rng(seed);
+    const st = createState(m);
+    greedy(st, rnd);
+    const repaired = repair(st, rnd);
+    const iters = opts.iterations !== undefined ? opts.iterations : Math.min(1000000, 1500 * m.slots.length);
+    const greedyCost = totalCost(st);
+    const { bestSnap } = anneal(st, rnd, iters, opts.t0 || 2);
+    loadSnapshot(st, bestSnap);
+    repair(st, rnd);
+    const unfilled = [];
+    for (let s = 0; s < st.slotFam.length; s++) if (st.slotFam[s] < 0) unfilled.push(s);
+    return { model: m, slotFam: Array.from(st.slotFam), unfilled, cost: totalCost(st), greedyCost, repaired, ms: Date.now() - t0, seed, iterations: iters, target: st.target };
+  }
+
+  /** 素朴な輪番（比較用）：名簿順に回し、その日に入れない家庭だけ飛ばす。
+   * 名簿は子ども単位（きょうだいがいると複数回登場）、負担の重さ・前年度・軽減・間隔は考えない。 */
+  function naiveRotation(project, opts) {
+    opts = opts || {};
+    const m = T.model.prepare(project);
+    const st = createState(m);
+    const roster = [];
+    const perChild = opts.perChild !== false;
+    m.fams.forEach((f) => { if (f.factor === 0) return; const n = perChild ? Math.max(1, (f.src.children || []).length) : 1; for (let i = 0; i < n; i++) roster.push(f.idx); });
+    // 子ども単位の名簿は学年・組順に並ぶので、きょうだいは離れて登場する
+    if (perChild) {
+      const entries = []; m.fams.forEach((f) => { if (f.factor === 0) return; (f.src.children && f.src.children.length ? f.src.children : [{ grade: 0, cls: '' }]).forEach((c, i) => entries.push({ f: f.idx, key: String(c.grade) + (c.cls || '') + '|' + f.name + i })); });
+      entries.sort((a, b) => a.key.localeCompare(b.key, 'ja'));
+      roster.length = 0; entries.forEach((e) => roster.push(e.f));
+    }
+    let ptr = 0;
+    for (let s = 0; s < m.slots.length; s++) {
+      const d = m.slots[s].d;
+      for (let tries = 0; tries < roster.length; tries++) {
+        const f = roster[(ptr + tries) % roster.length];
+        if (m.elig[f * m.D + d] && !st.onDuty[f * m.D + d]) { assign(st, s, f); ptr = (ptr + tries + 1) % roster.length; break; }
+      }
+    }
+    const unfilled = []; for (let s = 0; s < st.slotFam.length; s++) if (st.slotFam[s] < 0) unfilled.push(s);
+    return { model: m, slotFam: Array.from(st.slotFam), unfilled, target: st.target };
+  }
+
+  T.solver = { solve, naiveRotation, _internal: { createState, assign, unassign, famHardOK, famCost, totalCost } };
+})(globalThis.Toban = globalThis.Toban || {});
+
+/* ---- src/metrics.js ---- */
+/* toban — metrics.js : 公平さの指標・hard 条件の独立検査・家庭ごとの説明文 */
+(function (T) {
+  'use strict';
+  const U = T.util;
+
+  /** 割り当てが hard の条件を守っているかを、ソルバーとは別の実装で検査する */
+  function checkHard(m, slotFam) {
+    const v = [];
+    const per = m.fams.map(() => []);
+    slotFam.forEach((f, s) => { if (f >= 0) per[f].push(s); });
+    per.forEach((slots, f) => {
+      const fam = m.fams[f];
+      const dutyIdx = slots.map((s) => m.slots[s].d);
+      if (new Set(dutyIdx).size !== dutyIdx.length) v.push(fam.name + ': 同じ当番に2枠');
+      dutyIdx.forEach((d) => { if (!m.elig[f * m.D + d]) v.push(fam.name + ': ' + m.duties[d].date + ' ' + m.duties[d].typeName + ' に入れない条件がある'); });
+      const days = dutyIdx.map((d) => m.duties[d].day).sort((a, b) => a - b);
+      for (let i = 1; i < days.length; i++) if (m.settings.minGapDays > 0 && days[i] - days[i - 1] < m.settings.minGapDays) v.push(fam.name + ': 間隔' + (days[i] - days[i - 1]) + '日（最低' + m.settings.minGapDays + '日）');
+      m.maxRules.forEach((r) => {
+        if (!r.hard || !r.fams.has(f)) return;
+        const cnt = {};
+        dutyIdx.forEach((d) => { if (r.duties[d]) { const k = r.per === 'month' ? m.duties[d].date.slice(0, 7) : 'all'; cnt[k] = (cnt[k] || 0) + 1; } });
+        for (const k in cnt) if (cnt[k] > r.max) v.push(fam.name + ': 「' + r.rule.text + '」の上限' + r.max + '回を超過（' + cnt[k] + '回）');
+      });
+    });
+    m.pairs.forEach((p) => {
+      if (!p.hard) return;
+      const a = new Set(per[p.a].map((s) => m.duties[m.slots[s].d].day));
+      per[p.b].forEach((s) => { if (a.has(m.duties[m.slots[s].d].day)) v.push('「' + p.rule.text + '」に反して同じ日'); });
+    });
+    return v;
+  }
+
+  function gini(xs) {
+    const a = xs.slice().sort((x, y) => x - y), n = a.length; if (!n) return 0;
+    const sum = a.reduce((p, c) => p + c, 0); if (sum === 0) return 0;
+    let acc = 0; a.forEach((x, i) => { acc += (2 * (i + 1) - n - 1) * x; });
+    return acc / (n * sum);
+  }
+  function std(xs) { if (!xs.length) return 0; const mu = xs.reduce((a, b) => a + b, 0) / xs.length; return Math.sqrt(xs.reduce((a, b) => a + (b - mu) * (b - mu), 0) / xs.length); }
+
+  /** 割り当ての評価。result は solve() / naiveRotation() の戻り値 */
+  function evaluate(result) {
+    const m = result.model, slotFam = result.slotFam, s = m.settings;
+    let sumW = 0, sumH = 0; m.fams.forEach((f) => { if (f.weight > 0) { sumW += f.weight; sumH += f.histW; } });
+    const target = sumW > 0 ? (sumH + m.totalBurden) / sumW : 0;
+    const fams = m.fams.map((f) => ({ fam: f, slots: [], load: 0, byType: {}, prefHits: 0, avoidHits: 0, maxBurden: 0 }));
+    slotFam.forEach((f, si) => {
+      if (f < 0) return;
+      const d = m.duties[m.slots[si].d], r = fams[f];
+      r.slots.push(si); r.load += d.burden; r.byType[d.typeName] = (r.byType[d.typeName] || 0) + 1;
+      r.maxBurden = Math.max(r.maxBurden, d.burden);
+      const p = m.pref[f * m.D + d.idx]; if (p < 0) r.prefHits++; if (p > 0) r.avoidHits++;
+    });
+    let close = 0, sameWeek = 0, minGapAll = Infinity;
+    fams.forEach((r) => {
+      const f = r.fam;
+      r.days = r.slots.map((si) => m.duties[m.slots[si].d].day).sort((a, b) => a - b);
+      r.gaps = []; for (let i = 1; i < r.days.length; i++) r.gaps.push(r.days[i] - r.days[i - 1]);
+      r.minGap = r.gaps.length ? Math.min(...r.gaps) : null;
+      r.close = r.gaps.filter((g) => g < s.softGapDays).length; close += r.close;
+      sameWeek += r.gaps.filter((g) => g < 7).length;
+      if (r.minGap !== null) minGapAll = Math.min(minGapAll, r.minGap);
+      r.weight = f.weight; r.cum = f.histW + r.load; r.target = target * f.weight; r.diff = r.cum - r.target;
+      r.perWeight = f.weight > 0 ? r.load / f.weight : null;
+    });
+    const act = fams.filter((r) => r.weight > 0);
+    const pw = act.map((r) => r.perWeight);
+    const cumPw = act.map((r) => r.cum / r.weight);
+    // 重み付き EF1（家事の版）: i の負担から i の最も重い1件を除けば、j の負担（持ち分あたり）以下になるか
+    let ef1 = 0, ef1Pairs = 0;
+    for (const i of act) for (const j of act) {
+      if (i === j) continue; ef1Pairs++;
+      if ((i.cum - i.maxBurden) / i.weight > j.cum / j.weight + 1e-9) ef1++;
+    }
+    const hard = checkHard(m, slotFam);
+    const raw = act.map((r) => r.load);
+    const summary = {
+      families: m.fams.length, activeFamilies: act.length, exemptFamilies: m.fams.length - act.length,
+      slots: m.slots.length, filled: slotFam.filter((f) => f >= 0).length, unfilled: slotFam.filter((f) => f < 0).length,
+      hardViolations: hard.length,
+      rawLoad: { min: Math.min(...raw), max: Math.max(...raw), range: Math.max(...raw) - Math.min(...raw) },
+      loadPerShare: { min: U.round(Math.min(...pw)), max: U.round(Math.max(...pw)), range: U.round(Math.max(...pw) - Math.min(...pw)), std: U.round(std(pw)), gini: U.round(gini(pw), 3) },
+      cumulativePerShare: { min: U.round(Math.min(...cumPw)), max: U.round(Math.max(...cumPw)), range: U.round(Math.max(...cumPw) - Math.min(...cumPw)), std: U.round(std(cumPw)) },
+      maxAbsDiffFromTarget: U.round(Math.max(...act.map((r) => Math.abs(r.diff)))),
+      ef1Violations: ef1, ef1Pairs,
+      closePairs: close, sameWeekPairs: sameWeek, minGap: minGapAll === Infinity ? null : minGapAll,
+      prefHits: act.reduce((a, r) => a + r.prefHits, 0), avoidHits: act.reduce((a, r) => a + r.avoidHits, 0),
+      target: U.round(target, 3)
+    };
+    return { summary, families: fams, hard };
+  }
+
+  /** 家庭ごとの「なぜこの割り当てか」の説明 */
+  function explain(result, ev) {
+    const m = result.model, s = m.settings;
+    ev = ev || evaluate(result);
+    return ev.families.map((r) => {
+      const f = r.fam, lines = [];
+      if (f.weight <= 0) {
+        lines.push('今期は当番なし（' + (f.notes.join('、') || '免除') + '）。');
+        return { id: f.id, name: f.name, text: lines.join(' '), r };
+      }
+      const types = Object.keys(r.byType).map((k) => k + '×' + r.byType[k]).join('、') || 'なし';
+      lines.push('担当: ' + types + '（負担 ' + U.round(r.load) + '）。');
+      lines.push('持ち分 ' + U.round(f.weight) + (f.notes.length ? '（' + f.notes.join('、') + '）' : '') + '。');
+      if (s.historyWeight > 0) lines.push('前年度の負担 ' + U.round(f.hist) + (f.histImputed ? '（記録がないため平均とみなした）' : '') + ' の ' + U.round(s.historyWeight * 100, 0) + '% を引き継ぎ。');
+      const diff = U.round(r.diff);
+      lines.push('目標との差 ' + (diff > 0 ? '+' : '') + diff + (Math.abs(diff) < 1 ? '（ほぼ目標どおり）' : diff > 0 ? '（多め）' : '（少なめ）') + '。');
+      const bl = Object.keys(f.blocked).filter((k) => k !== '免除').map((k) => k + ' ' + f.blocked[k] + '件');
+      if (bl.length) lines.push('入れない当番: ' + bl.join('、') + '。');
+      if (diff < -1 && f.eligibleCount < m.D * 0.3) lines.push('入れる当番が少ないため、目標より少なくなっています。');
+      if (r.prefHits) lines.push('希望・優先の当番に ' + r.prefHits + '回。');
+      if (r.avoidHits) lines.push('なるべく避けたい当番に ' + r.avoidHits + '回（ほかに入れる家庭が足りなかったため）。');
+      if (r.minGap !== null) lines.push('当番の間隔は最短 ' + r.minGap + '日。');
+      return { id: f.id, name: f.name, text: lines.join(' '), r };
+    });
+  }
+
+  T.metrics = { evaluate, explain, checkHard, gini, std };
+})(globalThis.Toban = globalThis.Toban || {});
+
+/* ---- src/export.js ---- */
+/* toban — export.js : CSV / Excel(xlsx) / iCal / ZIP の書き出しと、家庭CSVの読み込み（外部ライブラリなし） */
+(function (T) {
+  'use strict';
+  const U = T.util;
+
+  // ---------- CSV ----------
+  function csvCell(v) { const s = v === null || v === undefined ? '' : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  function toCSV(rows) { return '\uFEFF' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n'; }
+  function parseCSV(text) {
+    text = text.replace(/^\uFEFF/, '');
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+      else if (c === '"') q = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter((r) => r.some((c) => c.trim() !== ''));
+  }
+
+  /** 当番表の行（日付順） */
+  function scheduleRows(result) {
+    const m = result.model, by = m.duties.map(() => []);
+    result.slotFam.forEach((f, s) => { by[m.slots[s].d].push(f >= 0 ? m.fams[f].name : '（未定）'); });
+    return m.duties.map((d) => ({ duty: d, names: by[d.idx] }));
+  }
+  function scheduleCSV(result) {
+    const rows = [['日付', '曜日', '当番', '開始', '終了', '場所', '人数', '担当']];
+    scheduleRows(result).forEach(({ duty: d, names }) => rows.push([d.date, U.WD[U.weekday(d.date)], d.typeName, d.start, d.end, d.place, d.slots, names.join('・')]));
+    return toCSV(rows);
+  }
+  function familyCSV(result, ex) {
+    ex = ex || T.metrics.explain(result);
+    const rows = [['id', '家庭', '回数', '負担', '持ち分', '前年度', '目標との差', '最短間隔(日)', '説明']];
+    ex.forEach((e) => rows.push([e.id, e.name, e.r.slots.length, U.round(e.r.load), U.round(e.r.weight), U.round(e.r.fam.hist), U.round(e.r.diff), e.r.minGap === null ? '' : e.r.minGap, e.text]));
+    return toCSV(rows);
+  }
+
+  // ---------- 家庭CSV（名簿）の入出力 ----------
+  const FAMILY_HEADER = ['id', '名前', '子の学年', 'タグ', 'できること', 'NG曜日', 'NG日', '免除区分', '軽減係数', '免除開始', '免除終了', 'やってもいい当番', '前年度負担'];
+  const split = (s) => String(s || '').split(/[;；・、\s]+/).map((x) => x.trim()).filter(Boolean);
+  function familiesToCSV(families) {
+    return toCSV([FAMILY_HEADER].concat(families.map((f) => [
+      f.id, f.name, (f.children || []).map((c) => c.grade).join(';'), (f.tags || []).join(';'), (f.skills || []).join(';'),
+      (f.ngWeekdays || []).map((d) => U.WD[d]).join(''), (f.ngDates || []).join(';'),
+      f.exempt ? f.exempt.category : '', f.exempt && f.exempt.factor !== undefined ? f.exempt.factor : '', f.exempt && f.exempt.from || '', f.exempt && f.exempt.to || '',
+      (f.volunteer || []).join(';'), typeof f.history === 'number' ? f.history : ''
+    ])));
+  }
+  function familiesFromCSV(text) {
+    const rows = parseCSV(text); if (!rows.length) return { families: [], errors: ['空のCSVです'] };
+    const head = rows[0].map((h) => h.trim()), col = (n) => head.indexOf(n), errors = [];
+    if (col('名前') < 0) return { families: [], errors: ['1行目に「名前」の列が必要です（' + FAMILY_HEADER.join(',') + '）'] };
+    const fams = rows.slice(1).map((r, i) => {
+      const g = (n) => (col(n) >= 0 ? (r[col(n)] || '').trim() : '');
+      const f = { id: g('id') || 'F' + String(i + 1).padStart(3, '0'), name: g('名前') };
+      f.children = split(g('子の学年')).map((x) => ({ grade: parseInt(x.replace(/[^0-9０-９]/g, '').replace(/[０-９]/g, (z) => String.fromCharCode(z.charCodeAt(0) - 0xFEE0)), 10) })).filter((c) => !isNaN(c.grade));
+      f.tags = split(g('タグ')); f.skills = split(g('できること'));
+      f.ngWeekdays = [...g('NG曜日')].map((c) => U.WD.indexOf(c)).filter((x) => x >= 0);
+      f.ngDates = split(g('NG日')).map((x) => x.replace(/\//g, '-'));
+      if (g('免除区分')) { f.exempt = { category: g('免除区分') }; if (g('軽減係数') !== '') f.exempt.factor = Number(g('軽減係数')); if (g('免除開始')) f.exempt.from = g('免除開始'); if (g('免除終了')) f.exempt.to = g('免除終了'); }
+      f.volunteer = split(g('やってもいい当番'));
+      if (g('前年度負担') !== '') f.history = Number(g('前年度負担'));
+      if (!f.name) errors.push((i + 2) + '行目: 名前が空です');
+      return f;
+    });
+    return { families: fams, errors };
+  }
+
+  // ---------- iCal ----------
+  function icsEscape(s) { return String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+  function fold(line) {
+    // 75オクテットごとに折り返す（UTF-8の文字の途中では切らない）
+    const out = []; let cur = '', bytes = 0;
+    for (const ch of line) {
+      const b = unescape(encodeURIComponent(ch)).length;
+      if (bytes + b > (out.length ? 74 : 75)) { out.push(cur); cur = ''; bytes = 0; }
+      cur += ch; bytes += b;
+    }
+    out.push(cur);
+    return out.join('\r\n ');
+  }
+  function icsForFamily(result, famIdx, opts) {
+    opts = opts || {};
+    const m = result.model, fam = m.fams[famIdx];
+    const stamp = opts.stamp || new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//proofgauge//toban//JA', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+      'X-WR-CALNAME:' + icsEscape('当番（' + fam.name + '）'),
+      'BEGIN:VTIMEZONE', 'TZID:Asia/Tokyo', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+0900', 'TZOFFSETTO:+0900', 'TZNAME:JST', 'END:STANDARD', 'END:VTIMEZONE'];
+    result.slotFam.forEach((f, s) => {
+      if (f !== famIdx) return;
+      const d = m.duties[m.slots[s].d], ymd = d.date.replace(/-/g, '');
+      L.push('BEGIN:VEVENT', 'UID:' + d.id + '-' + m.slots[s].k + '-' + fam.id + '@toban.invalid', 'DTSTAMP:' + stamp);
+      if (d.start) {
+        L.push('DTSTART;TZID=Asia/Tokyo:' + ymd + 'T' + d.start.replace(':', '') + '00');
+        L.push('DTEND;TZID=Asia/Tokyo:' + ymd + 'T' + (d.end || d.start).replace(':', '') + '00');
+      } else {
+        L.push('DTSTART;VALUE=DATE:' + ymd, 'DTEND;VALUE=DATE:' + U.isoOf(d.day + 1).replace(/-/g, ''));
+      }
+      L.push('SUMMARY:' + icsEscape(d.typeName));
+      if (d.place) L.push('LOCATION:' + icsEscape(d.place));
+      if (d.note) L.push('DESCRIPTION:' + icsEscape(d.note));
+      L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEscape('明日は' + d.typeName), 'TRIGGER:-P1D', 'END:VALARM', 'END:VEVENT');
+    });
+    L.push('END:VCALENDAR');
+    return L.map(fold).join('\r\n') + '\r\n';
+  }
+
+  // ---------- ZIP（無圧縮） ----------
+  const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(bytes) { let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function utf8(s) { return new TextEncoder().encode(s); }
+  /** files: [{name, data: string|Uint8Array}] → Uint8Array */
+  function zip(files) {
+    const parts = [], central = []; let offset = 0;
+    const u16 = (v) => [v & 0xFF, (v >>> 8) & 0xFF], u32 = (v) => [v & 0xFF, (v >>> 8) & 0xFF, (v >>> 16) & 0xFF, (v >>> 24) & 0xFF];
+    const DOSTIME = 0, DOSDATE = ((2026 - 1980) << 9) | (1 << 5) | 1;
+    for (const f of files) {
+      const name = utf8(f.name), data = typeof f.data === 'string' ? utf8(f.data) : f.data, crc = crc32(data);
+      const local = [].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(DOSTIME), u16(DOSDATE), u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0));
+      parts.push(Uint8Array.from(local), name, data);
+      central.push([].concat(u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(DOSTIME), u16(DOSDATE), u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(offset)), name);
+      offset += local.length + name.length + data.length;
+    }
+    let cdSize = 0; const cdParts = [];
+    for (let i = 0; i < central.length; i += 2) { const h = Uint8Array.from(central[i]); cdParts.push(h, central[i + 1]); cdSize += h.length + central[i + 1].length; }
+    const end = Uint8Array.from([].concat(u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length), u32(cdSize), u32(offset), u16(0)));
+    const all = parts.concat(cdParts, [end]); let len = 0; all.forEach((p) => { len += p.length; });
+    const out = new Uint8Array(len); let o = 0; all.forEach((p) => { out.set(p, o); o += p.length; });
+    return out;
+  }
+  /** テスト用: 無圧縮ZIPを読む（CRCも検査） */
+  function unzip(bytes) {
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), out = {}; let o = 0;
+    while (dv.getUint32(o, true) === 0x04034b50) {
+      const crc = dv.getUint32(o + 14, true), size = dv.getUint32(o + 18, true), nl = dv.getUint16(o + 26, true), xl = dv.getUint16(o + 28, true);
+      const name = new TextDecoder().decode(bytes.subarray(o + 30, o + 30 + nl)), data = bytes.subarray(o + 30 + nl + xl, o + 30 + nl + xl + size);
+      if (crc32(data) !== crc) throw new Error('CRC不一致: ' + name);
+      out[name] = new TextDecoder().decode(data); o += 30 + nl + xl + size;
+    }
+    return out;
+  }
+
+  // ---------- XLSX ----------
+  function xmlEsc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''); }
+  function colName(i) { let s = ''; i++; while (i > 0) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); } return s; }
+  function sheetXML(rows, widths) {
+    const cols = widths ? '<cols>' + widths.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols>' : '';
+    const body = rows.map((r, ri) => '<row r="' + (ri + 1) + '">' + r.map((v, ci) => {
+      const ref = colName(ci) + (ri + 1), st = ri === 0 ? ' s="1"' : '';
+      if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"' + st + '><v>' + v + '</v></c>';
+      if (v === null || v === undefined || v === '') return '';
+      return '<c r="' + ref + '"' + st + ' t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(v) + '</t></is></c>';
+    }).join('') + '</row>').join('');
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' + cols + '<sheetData>' + body + '</sheetData></worksheet>';
+  }
+  /** sheets: [{name, rows, widths}] → Uint8Array（xlsx） */
+  function xlsx(sheets) {
+    const ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      sheets.map((s, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('') + '</Types>';
+    const rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+    const wb = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+      sheets.map((s, i) => '<sheet name="' + xmlEsc(s.name.slice(0, 31)) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join('') + '</sheets></workbook>';
+    const wbrels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      sheets.map((s, i) => '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join('') +
+      '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+    const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+    const files = [{ name: '[Content_Types].xml', data: ct }, { name: '_rels/.rels', data: rels }, { name: 'xl/workbook.xml', data: wb }, { name: 'xl/_rels/workbook.xml.rels', data: wbrels }, { name: 'xl/styles.xml', data: styles }];
+    sheets.forEach((s, i) => files.push({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: sheetXML(s.rows, s.widths) }));
+    return zip(files);
+  }
+  function resultXLSX(result, ex) {
+    ex = ex || T.metrics.explain(result);
+    const sched = [['日付', '曜日', '当番', '開始', '終了', '場所', '担当']];
+    scheduleRows(result).forEach(({ duty: d, names }) => sched.push([d.date, U.WD[U.weekday(d.date)], d.typeName, d.start, d.end, d.place, names.join('・')]));
+    const fam = [['id', '家庭', '回数', '負担', '持ち分', '前年度', '目標との差', '最短間隔(日)', '説明']];
+    ex.forEach((e) => fam.push([e.id, e.name, e.r.slots.length, U.round(e.r.load), U.round(e.r.weight), U.round(e.r.fam.hist), U.round(e.r.diff), e.r.minGap === null ? '' : e.r.minGap, e.text]));
+    return xlsx([{ name: '当番表', rows: sched, widths: [12, 5, 14, 7, 7, 14, 40] }, { name: '家庭別と説明', rows: fam, widths: [7, 12, 6, 6, 7, 7, 9, 10, 90] }]);
+  }
+
+  T.export = { toCSV, parseCSV, scheduleRows, scheduleCSV, familyCSV, FAMILY_HEADER, familiesToCSV, familiesFromCSV, icsForFamily, zip, unzip, crc32, xlsx, resultXLSX };
+})(globalThis.Toban = globalThis.Toban || {});
+
+/* ---- src/demo.js ---- */
+/* toban — demo.js : 当番日程の一括作成と、架空の学校のデモデータ（実在の人物・学校とは無関係） */
+(function (T) {
+  'use strict';
+  const U = T.util;
+
+  /** 期間・曜日・除外日から当番の日程を作る。
+   * opts: { type, from, to, weekdays:[1..5], exclude:[ "YYYY-MM-DD" | ["from","to"] ], nthWeekday: {weekday, n} } */
+  function generateDuties(opts) {
+    const a = U.dayNum(opts.from), b = U.dayNum(opts.to), out = [];
+    const ex = new Set(); const ranges = [];
+    (opts.exclude || []).forEach((e) => { if (Array.isArray(e)) ranges.push([U.dayNum(e[0]), U.dayNum(e[1])]); else ex.add(e); });
+    for (let n = a; n <= b; n++) {
+      const iso = U.isoOf(n), wd = U.weekday(iso);
+      if (ex.has(iso) || ranges.some((r) => n >= r[0] && n <= r[1])) continue;
+      if (opts.nthWeekday) {
+        const dom = +iso.slice(8, 10);
+        if (wd !== opts.nthWeekday.weekday || Math.ceil(dom / 7) !== opts.nthWeekday.n) continue;
+        if (opts.months && !opts.months.includes(U.month(iso))) continue;
+      } else if (opts.weekdays && !opts.weekdays.includes(wd)) continue;
+      const d = { type: opts.type, date: iso };
+      if (opts.slots) d.slots = opts.slots;
+      out.push(d);
+    }
+    return out;
+  }
+
+  // 国民の祝日（内閣府「国民の祝日」CSV、2027年分）。2028年1〜2月は祝日法の規定どおりの日付。
+  const HOLIDAYS = ['2027-04-29', '2027-05-03', '2027-05-04', '2027-05-05', '2027-07-19', '2027-08-11', '2027-09-20', '2027-09-23', '2027-10-11', '2027-11-03', '2027-11-23',
+    '2028-01-01', '2028-01-10', '2028-02-11', '2028-02-23'];
+
+  const SURNAMES = ['青木', '石田', '上野', '江口', '大野', '加藤', '北村', '久保', '小林', '斉藤', '坂本', '佐々木', '島田', '杉山', '高木', '田村', '千葉', '土屋', '中川', '西田',
+    '野村', '橋本', '浜田', '平野', '福田', '藤井', '本田', '前田', '松尾', '丸山', '三浦', '宮本', '村上', '森田', '安田', '山口', '横山', '吉川', '和田', '荒木',
+    '今井', '内田', '遠藤', '岡本', '片山', '川口', '菊地', '工藤', '近藤', '酒井', '柴田', '菅原', '関口', '武田', '谷口', '堤', '永井', '原田', '樋口', '水野'];
+
+  /** 架空の「ひかりが丘小学校PTA・子ども会」2027年度（60家庭） */
+  function demoProject(seed) {
+    const r = U.rng(seed === undefined ? 2027 : seed);
+    const families = SURNAMES.map((name, i) => {
+      const nKids = i < 4 ? 3 : i < 18 ? 2 : 1;
+      const grades = new Set(); while (grades.size < nKids) grades.add(1 + r.int(6));
+      const f = { id: 'F' + String(i + 1).padStart(2, '0'), name, children: [...grades].sort().map((g) => ({ grade: g, cls: String(1 + r.int(2)) })), tags: [], skills: [], ngWeekdays: [], ngDates: [], volunteer: [] };
+      return f;
+    });
+    // 並びをばらす（3人きょうだいが先頭に固まらないように）
+    for (let i = families.length - 1; i > 0; i--) { const j = r.int(i + 1); [families[i], families[j]] = [families[j], families[i]]; }
+    families.forEach((f, i) => { f.id = 'F' + String(i + 1).padStart(2, '0'); });
+    families.forEach((f, i) => {
+      if (i % 10 === 3) f.tags.push('役員');
+      if (r() < 0.45) f.skills.push('運転可');
+      const w = r();
+      if (w < 0.25) f.ngWeekdays = [1 + r.int(5)];
+      else if (w < 0.35) { const a = 1 + r.int(5); let b = 1 + r.int(5); if (b === a) b = a === 5 ? 1 : a + 1; f.ngWeekdays = [a, b].sort(); }
+      else if (w < 0.40) f.ngWeekdays = [1, 2, 3, 4]; // 平日は金曜だけ入れる
+      const nNg = r.int(5);
+      for (let k = 0; k < nNg; k++) { const d = U.isoOf(U.dayNum('2027-04-08') + r.int(340)); if (!f.ngDates.includes(d)) f.ngDates.push(d); }
+      f.ngDates.sort();
+      const onlyFirst = f.children.every((c) => c.grade === 1);
+      if (!onlyFirst) f.history = U.round(4 + r() * 9, 1); // 1年生だけの家庭は前年度の記録なし
+    });
+    // 事情のある家庭（区分のみ記録し、詳しい事情は書かない）
+    families[5].exempt = { category: '乳幼児' };
+    families[17].exempt = { category: '乳幼児' };
+    families[29].exempt = { category: '介護', from: '2027-09-01', to: '2027-12-31' };
+    families[41].exempt = { category: '本人の事情', factor: 0 };
+    families[11].exempt = { category: 'ひとり親' };
+    families[47].exempt = { category: 'ひとり親' };
+    [2, 9, 14, 22, 33, 38, 50, 56].forEach((i, k) => families[i].volunteer.push(k % 3 === 2 ? 'bazaar' : 'hata'));
+
+    const dutyTypes = [
+      { id: 'hata', name: '旗当番', burden: 1, slots: 2, start: '07:40', end: '08:10', place: '正門前の交差点' },
+      { id: 'shigen', name: '資源回収', burden: 1.5, slots: 3, start: '09:00', end: '11:00', place: '体育館裏' },
+      { id: 'undokai', name: '運動会の係', burden: 3, slots: 6, start: '08:00', end: '12:30', place: '校庭' },
+      { id: 'natsumatsuri', name: '子ども会 夏祭り', burden: 2, slots: 8, start: '17:00', end: '20:00', place: '公民館' },
+      { id: 'bazaar', name: 'バザー', burden: 3, slots: 8, start: '09:00', end: '14:00', place: '体育館' },
+      { id: 'kuruma', name: 'スポ少 遠征の車出し', burden: 2, slots: 3, start: '07:30', end: '16:00', place: '学校集合', skills: ['運転可'] },
+      { id: 'sotsugyo', name: '卒業式の受付', burden: 1, slots: 4, start: '09:00', end: '10:00', place: '昇降口' }
+    ];
+    const breaks = [['2027-07-21', '2027-08-31'], ['2027-12-25', '2028-01-07']];
+    let duties = [];
+    duties = duties.concat(generateDuties({ type: 'hata', from: '2027-04-08', to: '2028-03-17', weekdays: [1, 2, 3, 4, 5], exclude: HOLIDAYS.concat(breaks) }));
+    duties = duties.concat(generateDuties({ type: 'shigen', from: '2027-04-01', to: '2028-03-31', nthWeekday: { weekday: 6, n: 2 }, months: [4, 5, 6, 7, 9, 10, 11, 12, 1, 2, 3] }));
+    duties.push({ type: 'undokai', date: '2027-05-29' }, { type: 'natsumatsuri', date: '2027-07-24' }, { type: 'bazaar', date: '2027-11-13' }, { type: 'sotsugyo', date: '2028-03-17' });
+    ['2027-05-16', '2027-06-20', '2027-09-26', '2027-10-24', '2027-11-28', '2028-02-20'].forEach((d) => duties.push({ type: 'kuruma', date: d }));
+    duties.forEach((d, i) => { d.id = 'd' + String(i + 1).padStart(4, '0'); });
+
+    const a = families[7].name, b = families[8].name;
+    const rules = [
+      { id: 'low-grade-hata', type: 'prefer', who: { bands: ['低学年'] }, duty: { types: ['hata'], weekdays: [1, 2, 3, 4, 5], time: 'morning' }, level: 'soft', weight: 1, text: '低学年の親は平日朝の旗当番を優先' },
+      { id: 'first-grade-april', type: 'avoid', who: { grades: [1] }, duty: { types: ['hata'], months: [4] }, level: 'hard', text: '1年生の親は4月の旗当番なし' },
+      { id: 'officers-undokai', type: 'avoid', who: { tags: ['役員'] }, duty: { types: ['undokai'] }, level: 'hard', text: '役員は運動会の係を免除（本部の仕事があるため）' },
+      { id: 'one-big-event', type: 'max_count', who: { all: true }, duty: { types: ['natsumatsuri', 'bazaar', 'undokai'] }, max: 1, per: 'year', level: 'soft', weight: 3, text: '夏祭り・バザー・運動会は、なるべく1家庭1つまで' },
+      { id: 'pair-apart', type: 'pair', families: [a, b], mode: 'apart', level: 'hard', text: a + 'さんと' + b + 'さんは同じ日にしない（下の子を預け合っているため）' },
+      { id: 'gap-7', type: 'min_gap_days', days: 7, level: 'hard', text: '同じ家庭は1週間以上あける' }
+    ];
+    return {
+      format: 'toban/1', name: 'ひかりが丘小学校PTA・子ども会 2027年度（架空のデモ）',
+      settings: { siblingMode: 'family', minGapDays: 7, softGapDays: 28, historyWeight: 0.5, newFamilyHistory: 'mean' },
+      families, dutyTypes, duties, rules
+    };
+  }
+
+  T.demo = { generateDuties, demoProject, HOLIDAYS };
+})(globalThis.Toban = globalThis.Toban || {});
+
+/* ---- app/app.js ---- */
+/* toban — app.js : 画面（ブラウザだけで動く。fetch・XHR・外部リソースは使わない） */
+(function () {
+  'use strict';
+  const T = globalThis.Toban, U = T.util, R = T.rules;
+  const LS_KEY = 'toban.project.v1', LS_ON = 'toban.persist';
+  const $ = (s, el) => (el || document).querySelector(s);
+  const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const state = { project: null, result: null, naive: null, tab: 'home', famFilter: '', viewFam: '', pending: null };
+
+  function emptyProject() {
+    return { format: 'toban/1', name: '新しい当番表', settings: { siblingMode: 'family', minGapDays: 7, softGapDays: 28, historyWeight: 0.5, newFamilyHistory: 'mean' },
+      families: [], dutyTypes: [{ id: 'hata', name: '旗当番', burden: 1, slots: 2, start: '07:40', end: '08:10', place: '' }], duties: [], rules: [] };
+  }
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); }
+  function persistOn() { try { return localStorage.getItem(LS_ON) === '1'; } catch (e) { return false; } }
+  function save() {
+    state.result = null; state.naive = null;
+    try { if (persistOn()) localStorage.setItem(LS_KEY, JSON.stringify(state.project)); } catch (e) { /* 保存できない環境 */ }
+    $('#savestate').textContent = persistOn() ? 'この端末に保存中' : '保存していません（JSONに保存できます）';
+  }
+  function download(name, data, type) {
+    const blob = data instanceof Blob ? data : new Blob([data], { type: type || 'application/octet-stream' });
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+  function pickFile(accept, cb) {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = accept;
+    i.onchange = () => { const f = i.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => cb(String(r.result), f.name); r.readAsText(f, 'utf-8'); };
+    i.click();
+  }
+  const list = (s) => String(s || '').split(/[,、，;；\s]+/).map((x) => x.trim()).filter(Boolean);
+  const typeName = (id) => { const t = (state.project.dutyTypes || []).find((x) => x.id === id); return t ? t.name : id; };
+
+  // ================= はじめに =================
+  function renderHome() {
+    const p = state.project;
+    return `
+<section class="card">
+  <h2>当番表を、公平に・説明できる形で</h2>
+  <p>旗当番・資源回収・行事の係などを、家庭ごとの事情（NG曜日、免除・軽減、きょうだい、前年度にやった回数）を考えて自動で割り当てます。結果には「なぜこの家庭がこの回数なのか」の説明が付きます。</p>
+  <div class="row noprint" style="margin-top:10px">
+    <button class="btn main" data-act="demo">デモを開く（架空の60家庭）</button>
+    <button class="btn" data-act="new">新しく作る</button>
+    <button class="btn" data-act="open">JSONを開く</button>
+    <button class="btn" data-act="savejson" ${p ? '' : 'disabled'}>JSONに保存</button>
+  </div>
+  ${p ? `<p class="mute">いま開いているもの: <b>${esc(p.name)}</b>（家庭 ${p.families.length}・当番 ${p.duties.length}・ルール ${(p.rules || []).length}）</p>
+  <label>この当番表の名前<input data-bind="name" value="${esc(p.name)}"></label>` : ''}
+</section>
+<section class="card">
+  <h2>使い方（3ステップ）</h2>
+  <ol>
+    <li><b>家庭</b>: 名簿を入れます（CSVでまとめて入れられます）。NG曜日・NG日、免除・軽減の区分、前年度の負担を入れます。</li>
+    <li><b>当番</b>: 当番の種類（負担の重さ・人数・時間）と日程を作ります。「平日の毎朝」「毎月第2土曜」なども一括で作れます。</li>
+    <li><b>ルール</b>と<b>作成・結果</b>: 「低学年の親は平日朝の旗当番を優先」のような決まりを足して、作成ボタンを押します。印刷・Excel・CSV・家庭ごとのカレンダー（iCal）で配れます。</li>
+  </ol>
+</section>
+<section class="card">
+  <h2>個人情報について</h2>
+  <p>このページは<b>外部と一切通信しません</b>（ブラウザの機能で通信そのものを禁止しています）。入れた名簿はこの端末のメモリの中だけにあり、どこにも送られません。</p>
+  <ul class="small">
+    <li>名前は名簿上の呼び名（名字だけ、番号など）で足ります。住所・電話番号は入れる欄がありません。</li>
+    <li>免除・軽減は<b>区分だけ</b>を選びます。病気や障害などの詳しい事情は書かないでください。個人情報保護委員会は、要配慮個人情報を取得する場合は「本人の同意を得る必要があります」としています。</li>
+    <li>PTA・子ども会も、名簿を活動に使えば個人情報保護法の「個人情報取扱事業者」に当たります。名簿の利用目的を決めて本人に伝え、データはパスワード等で守ってください（個人情報保護委員会「公立学校とＰＴＡの間で個人情報のやり取りをするためのポイント」）。</li>
+  </ul>
+  <div class="row noprint">
+    <label class="chk"><input type="checkbox" data-act="persist" ${persistOn() ? 'checked' : ''}> この端末のブラウザに保存する（共用の端末ではオフに）</label>
+    <button class="btn danger small" data-act="wipe">この端末のデータを全部消す</button>
+  </div>
+</section>`;
+  }
+
+  // ================= 家庭 =================
+  function famSummary(f) {
+    const bits = [];
+    if ((f.children || []).length) bits.push(f.children.map((c) => c.grade).join('・') + '年');
+    (f.tags || []).forEach((t) => bits.push('<span class="tag">' + esc(t) + '</span>'));
+    if (f.exempt) bits.push('<span class="tag warn">' + esc(f.exempt.category) + (f.exempt.from || f.exempt.to ? '（期間）' : '') + '</span>');
+    if ((f.ngWeekdays || []).length) bits.push('<span class="tag">' + f.ngWeekdays.map((d) => U.WD[d]).join('') + 'NG</span>');
+    return bits.join(' ');
+  }
+  function renderFamilies() {
+    const p = state.project, q = state.famFilter;
+    const fams = p.families.map((f, i) => ({ f, i })).filter(({ f }) => !q || (f.name + f.id + (f.tags || []).join('')).includes(q));
+    const types = p.dutyTypes;
+    return `
+<section class="card">
+  <h2>家庭（${p.families.length}）</h2>
+  <div class="row noprint">
+    <button class="btn main" data-act="addfam">家庭を追加</button>
+    <button class="btn" data-act="importfam">CSVを読み込む</button>
+    <button class="btn" data-act="exportfam">CSVに書き出す</button>
+    <button class="btn small" data-act="famtemplate">CSVのひな形</button>
+  </div>
+  <p class="mute small">CSVの列: ${T.export.FAMILY_HEADER.join('、')}。複数の値は「;」区切り、NG曜日は「月水」のように書きます。</p>
+  <input placeholder="名前・タグで絞り込み" data-act="famfilter" value="${esc(q)}" style="width:100%;margin-top:6px">
+</section>
+${fams.map(({ f, i }) => `
+<details class="item" data-fi="${i}">
+  <summary><span><b>${esc(f.name)}</b> <span class="mute small">${esc(f.id)}</span></span><span class="small">${famSummary(f)}</span></summary>
+  <div class="body">
+    <div class="grid2">
+      <label>名前（名簿上の呼び名）<input data-fk="name" value="${esc(f.name)}"></label>
+      <label>子どもの学年（例 1,4）<input data-fk="children" value="${esc((f.children || []).map((c) => c.grade).join(','))}" inputmode="numeric"></label>
+      <label>タグ（例 役員）<input data-fk="tags" value="${esc((f.tags || []).join(','))}"></label>
+      <label>できること（例 運転可）<input data-fk="skills" value="${esc((f.skills || []).join(','))}"></label>
+      <label>前年度の負担（空欄=記録なし）<input data-fk="history" type="number" step="0.5" min="0" value="${typeof f.history === 'number' ? f.history : ''}"></label>
+    </div>
+    <p class="small" style="margin-top:8px">入れない曜日: ${U.WD.map((w, d) => `<label class="chk"><input type="checkbox" data-fk="ngw" data-d="${d}" ${(f.ngWeekdays || []).includes(d) ? 'checked' : ''}>${w}</label>`).join('')}</p>
+    <label>入れない日（例 2027-05-10, 2027-06-01）<textarea data-fk="ngDates" rows="2">${esc((f.ngDates || []).join(', '))}</textarea></label>
+    <div class="grid2" style="margin-top:6px">
+      <label>免除・軽減の区分<select data-fk="exempt"><option value="">なし</option>${R.EXEMPT_CATEGORIES.map((c) => `<option ${f.exempt && f.exempt.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+      <label>係数（空欄=設定の値、0=免除）<input data-fk="factor" type="number" step="0.1" min="0" max="1" value="${f.exempt && f.exempt.factor !== undefined ? f.exempt.factor : ''}"></label>
+      <label>免除期間の開始（任意）<input data-fk="from" type="date" value="${esc(f.exempt && f.exempt.from || '')}"></label>
+      <label>免除期間の終了（任意）<input data-fk="to" type="date" value="${esc(f.exempt && f.exempt.to || '')}"></label>
+    </div>
+    <p class="small">やってもいい当番（手を挙げた当番に入りやすくなります）: ${types.map((t) => `<label class="chk"><input type="checkbox" data-fk="vol" data-t="${esc(t.id)}" ${(f.volunteer || []).includes(t.id) ? 'checked' : ''}>${esc(t.name)}</label>`).join('')}</p>
+    <button class="btn danger small noprint" data-act="delfam" data-i="${i}">この家庭を削除</button>
+  </div>
+</details>`).join('')}
+${p.families.length === 0 ? '<section class="card"><p class="mute">まだ家庭がありません。「家庭を追加」かCSVの読み込みで入れてください。</p></section>' : ''}`;
+  }
+  function onFamilyInput(el) {
+    const det = el.closest('[data-fi]'); if (!det) return;
+    const f = state.project.families[+det.dataset.fi], k = el.dataset.fk;
+    if (k === 'name') f.name = el.value.trim();
+    else if (k === 'children') f.children = list(el.value).map((x) => ({ grade: parseInt(x, 10) })).filter((c) => c.grade >= 1 && c.grade <= 9);
+    else if (k === 'tags') f.tags = list(el.value);
+    else if (k === 'skills') f.skills = list(el.value);
+    else if (k === 'history') { if (el.value === '') delete f.history; else f.history = Number(el.value); }
+    else if (k === 'ngw') { const d = +el.dataset.d, s = new Set(f.ngWeekdays || []); el.checked ? s.add(d) : s.delete(d); f.ngWeekdays = [...s].sort(); }
+    else if (k === 'ngDates') f.ngDates = list(el.value).map((x) => x.replace(/\//g, '-'));
+    else if (k === 'exempt') { if (!el.value) delete f.exempt; else f.exempt = Object.assign({}, f.exempt || {}, { category: el.value }); }
+    else if (k === 'factor' || k === 'from' || k === 'to') {
+      if (!f.exempt) { toast('先に免除・軽減の区分を選んでください'); el.value = ''; return; }
+      if (el.value === '') delete f.exempt[k]; else f.exempt[k] = k === 'factor' ? Number(el.value) : el.value;
+    }
+    else if (k === 'vol') { const t = el.dataset.t, s = new Set(f.volunteer || []); el.checked ? s.add(t) : s.delete(t); f.volunteer = [...s]; }
+    save();
+    const sum = det.querySelector('summary .small:last-child'); if (sum) sum.innerHTML = famSummary(f);
+  }
+
+  // ================= 当番 =================
+  function renderDuties() {
+    const p = state.project;
+    const byMonth = {}; p.duties.forEach((d, i) => { (byMonth[d.date.slice(0, 7)] = byMonth[d.date.slice(0, 7)] || []).push({ d, i }); });
+    const opts = p.dutyTypes.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
+    return `
+<section class="card">
+  <h2>当番の種類</h2>
+  <p class="mute small">「負担」は重さの目安です（例: 旗当番30分=1、半日の行事=3）。公平さは回数ではなくこの負担の合計で比べます。</p>
+  ${p.dutyTypes.map((t, i) => `
+  <details class="item" data-ti="${i}">
+    <summary><span><b>${esc(t.name)}</b> <span class="mute small">${esc(t.id)}</span></span><span class="small">負担${t.burden}・${t.slots}人${t.start ? '・' + esc(t.start) : ''}${(t.skills || []).length ? ' <span class="tag">' + esc(t.skills.join('・')) + '</span>' : ''}</span></summary>
+    <div class="body grid2">
+      <label>名前<input data-tk="name" value="${esc(t.name)}"></label>
+      <label>負担（重さ）<input data-tk="burden" type="number" step="0.5" min="0.5" value="${t.burden}"></label>
+      <label>1回の人数<input data-tk="slots" type="number" min="1" max="50" value="${t.slots}"></label>
+      <label>開始<input data-tk="start" type="time" value="${esc(t.start || '')}"></label>
+      <label>終了<input data-tk="end" type="time" value="${esc(t.end || '')}"></label>
+      <label>場所<input data-tk="place" value="${esc(t.place || '')}"></label>
+      <label>必要なこと（例 運転可）<input data-tk="skills" value="${esc((t.skills || []).join(','))}"></label>
+      <div><button class="btn danger small" data-act="deltype" data-i="${i}">この種類を削除</button></div>
+    </div>
+  </details>`).join('')}
+  <div class="row noprint" style="margin-top:8px"><input id="newtype" placeholder="新しい種類の名前（例 資源回収）"><button class="btn" data-act="addtype">種類を追加</button></div>
+</section>
+<section class="card noprint">
+  <h2>日程をまとめて作る</h2>
+  <div class="grid2">
+    <label>当番の種類<select id="g-type">${opts}</select></label>
+    <label>開始日<input id="g-from" type="date" value="2027-04-08"></label>
+    <label>終了日<input id="g-to" type="date" value="2028-03-17"></label>
+    <label>くり返し<select id="g-mode"><option value="wd">毎週（曜日を選ぶ）</option><option value="nth">毎月 第n ○曜日</option></select></label>
+  </div>
+  <p class="small">曜日: ${U.WD.map((w, d) => `<label class="chk"><input type="checkbox" class="g-wd" value="${d}" ${d >= 1 && d <= 5 ? 'checked' : ''}>${w}</label>`).join('')}
+    <span>第<select id="g-n">${[1, 2, 3, 4].map((n) => `<option ${n === 2 ? 'selected' : ''}>${n}</option>`).join('')}</select>（「毎月 第n」のときは、チェックした最初の曜日を使います）</span></p>
+  <label>除く日（1行に1つ。期間は「2027-07-21~2027-08-31」）<textarea id="g-ex" rows="3">2027-07-21~2027-08-31
+2027-12-25~2028-01-07</textarea></label>
+  <label class="chk"><input type="checkbox" id="g-hol" checked> 国民の祝日を除く（2027年4月〜2028年2月の分を内蔵）</label>
+  <div class="row" style="margin-top:8px"><button class="btn main" data-act="gen">この条件で日程を追加</button></div>
+  <h3>1日だけの行事を追加</h3>
+  <div class="row"><select id="e-type">${opts}</select><input id="e-date" type="date"><input id="e-slots" type="number" min="1" placeholder="人数（空欄=種類の人数）" style="width:11em"><button class="btn" data-act="addevent">追加</button></div>
+</section>
+<section class="card">
+  <h2>日程（${p.duties.length}件）</h2>
+  ${p.duties.length ? '<button class="btn danger small noprint" data-act="clearduties">日程を全部消す</button>' : '<p class="mute">まだ日程がありません。</p>'}
+  ${Object.keys(byMonth).sort().map((mo) => `
+  <details class="item"><summary><b>${+mo.slice(5)}月</b><span class="small">${byMonth[mo].length}件</span></summary><div class="body">
+    ${byMonth[mo].sort((a, b) => a.d.date.localeCompare(b.d.date)).map(({ d, i }) => `<div class="row small" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0"><span>${U.fmtDate(d.date)} ${esc(typeName(d.type))}${d.slots ? '（' + d.slots + '人）' : ''}</span><button class="btn small danger" data-act="delduty" data-i="${i}" aria-label="削除">×</button></div>`).join('')}
+  </div></details>`).join('')}
+</section>`;
+  }
+  function onTypeInput(el) {
+    const det = el.closest('[data-ti]'); if (!det) return;
+    const t = state.project.dutyTypes[+det.dataset.ti], k = el.dataset.tk;
+    if (k === 'burden') t.burden = Number(el.value); else if (k === 'slots') t.slots = parseInt(el.value, 10);
+    else if (k === 'skills') t.skills = list(el.value); else t[k] = el.value;
+    save();
+  }
+  function parseExclude(text) {
+    return text.split(/\n/).map((l) => l.trim()).filter(Boolean).map((l) => { const m = l.split(/\s*[~〜～]\s*/); return m.length === 2 ? [m[0].replace(/\//g, '-'), m[1].replace(/\//g, '-')] : l.replace(/\//g, '-'); });
+  }
+
+  // ================= ルール =================
+  function ruleLabel(r) {
+    const spec = R.RULE_TYPES[r.type]; const lv = r.level || (spec ? spec.levels[0] : '');
+    return `<span class="tag ${lv === 'hard' ? 'warn' : 'acc'}">${lv === 'hard' ? '必ず' : 'なるべく'}</span><span class="tag">${esc(r.type)}</span>`;
+  }
+  function grokPrompt(sentences) {
+    const p = state.project, s = T.model.settingsOf(p);
+    const tags = new Set(), skills = new Set(); p.families.forEach((f) => { (f.tags || []).forEach((t) => tags.add(t)); (f.skills || []).forEach((t) => skills.add(t)); });
+    return [
+      'toban-rules スキルで、次の当番ルールを toban のルールJSONに変換してください。',
+      '名簿は渡しません。家庭の名前は文に出てきた呼び名のまま families に入れてください（照合は手元のアプリで行います）。',
+      '',
+      '## 当番の種類（id: 名前・開始時刻）',
+      ...p.dutyTypes.map((t) => '- ' + t.id + ': ' + t.name + (t.start ? '・' + t.start : '')),
+      '## 学年のまとまり', ...Object.keys(s.gradeBands).map((b) => '- ' + b + ': ' + s.gradeBands[b].join('・') + '年'),
+      '## 使われているタグ: ' + ([...tags].join('、') || 'なし'),
+      '## できること: ' + ([...skills].join('、') || 'なし'),
+      '## 免除・軽減の区分: ' + R.EXEMPT_CATEGORIES.join('、'),
+      '## すでにあるルールのid: ' + ((p.rules || []).map((r) => r.id).join(', ') || 'なし'),
+      '',
+      '## 変換してほしい文（1行1ルール）',
+      ...sentences.map((x) => '- ' + x),
+      '',
+      '出力は {"rules":[...], "questions":[...]} のJSONだけにしてください。'
+    ].join('\n');
+  }
+  function renderRules() {
+    const p = state.project, s = T.model.settingsOf(p);
+    return `
+<section class="card">
+  <h2>ルール（${(p.rules || []).length}）</h2>
+  ${(p.rules || []).map((r, i) => `<div class="fam-ex"><div class="row" style="justify-content:space-between"><span><b>${esc(r.text)}</b> ${ruleLabel(r)}</span><button class="btn small danger noprint" data-act="delrule" data-i="${i}">削除</button></div><details><summary class="small mute">JSON</summary><code class="small mute">${esc(JSON.stringify(Object.assign({}, r, { text: undefined, id: undefined })))}</code></details></div>`).join('') || '<p class="mute">まだルールはありません。</p>'}
+</section>
+<section class="card noprint">
+  <h2>普通の日本語でルールを足す（Grok Bot）</h2>
+  <p class="small">1) 下にルールを書く → 2) 「依頼文をコピー」して Grok Bot に貼る → 3) 返ってきたJSONを下の欄に貼って「検査」。<b>名簿そのものは Grok に送りません</b>（依頼文に入るのは当番の種類・学年のまとまり・タグ名と、書いた文だけです）。</p>
+  <textarea id="nl" rows="4" placeholder="低学年の親は平日朝の旗当番を優先&#10;車出しは運転できる人だけ&#10;旗当番は1家庭あたり月2回まで"></textarea>
+  <div class="row"><button class="btn" data-act="copyprompt">Grok Bot への依頼文をコピー</button><button class="btn small" data-act="sample">見本を表示</button></div>
+  <label style="margin-top:8px">Grok Bot の答え（JSON）<textarea id="pasted" rows="5" placeholder='{"rules":[ ... ]}'></textarea></label>
+  <div class="row"><button class="btn main" data-act="checkrules">検査する</button><button class="btn" data-act="addrules" ${state.pending ? '' : 'disabled'}>検査に通ったルールを追加</button></div>
+  <div id="rulecheck">${state.pendingHtml || ''}</div>
+  <details style="margin-top:10px"><summary class="small">ルール一覧をJSONで直接編集（上級者向け）</summary>
+    <textarea id="rawrules" rows="10">${esc(JSON.stringify(p.rules || [], null, 1))}</textarea>
+    <button class="btn small" data-act="saverawrules">検査して保存</button>
+  </details>
+</section>
+<section class="card"><details><summary><b>基本の設定</b> <span class="mute small">（きょうだい・間隔・前年度・免除の係数・学年のまとまり）</span></summary>
+  <div class="grid2">
+    <label>きょうだいの数え方<select data-sk="siblingMode"><option value="family" ${s.siblingMode === 'family' ? 'selected' : ''}>1家庭で1人分</option><option value="per_child" ${s.siblingMode === 'per_child' ? 'selected' : ''}>子どもの人数分</option></select></label>
+    <label>同じ家庭の当番の間を最低何日あけるか<input data-sk="minGapDays" type="number" min="0" value="${s.minGapDays}"></label>
+    <label>これより近いとなるべく避ける（日）<input data-sk="softGapDays" type="number" min="0" value="${s.softGapDays}"></label>
+    <label>前年度の負担を何%引き継ぐか<input data-sk="historyWeight" type="number" min="0" max="100" step="10" value="${Math.round(s.historyWeight * 100)}"></label>
+    <label>前年度の記録がない家庭<select data-sk="newFamilyHistory"><option value="mean" ${s.newFamilyHistory === 'mean' ? 'selected' : ''}>平均とみなす</option><option value="zero" ${s.newFamilyHistory === 'zero' ? 'selected' : ''}>0とみなす</option></select></label>
+  </div>
+  <h3>免除・軽減の区分ごとの係数（団体で決めてください）</h3>
+  <p class="mute small">1=ふつう、0.5=半分、0=免除。家庭ごとに係数を入れた場合はそちらが優先されます。</p>
+  <div class="grid2">${R.EXEMPT_CATEGORIES.map((c) => `<label>${c}<input data-ek="${c}" type="number" min="0" max="1" step="0.1" value="${s.exemptFactors[c]}"></label>`).join('')}</div>
+  <h3>学年のまとまり</h3>
+  <div class="grid2">${Object.keys(s.gradeBands).map((b) => `<label>${esc(b)}<input data-bk="${esc(b)}" value="${s.gradeBands[b].join(',')}"></label>`).join('')}</div>
+</details></section>
+`;
+  }
+  function checkPasted() {
+    let data; const txt = $('#pasted').value.trim();
+    try { data = JSON.parse(txt.replace(/^```(json)?|```$/g, '')); } catch (e) { state.pending = null; state.pendingHtml = '<p class="err">JSONとして読めません: ' + esc(e.message) + '</p>'; return; }
+    const rules = Array.isArray(data) ? data : data.rules || [];
+    const merged = (state.project.rules || []).concat(rules);
+    const v = R.validateRules(merged, state.project);
+    const mine = (x) => x.index >= (state.project.rules || []).length;
+    const errs = v.errors.filter(mine), warns = v.warnings.filter(mine);
+    state.pending = errs.length ? null : rules;
+    state.pendingHtml = (errs.length ? '<div class="warnbox">' + errs.map((e) => esc('ルール' + (e.index - state.project.rules.length + 1) + (e.id ? '（' + e.id + '）' : '') + ': ' + e.message)).join('<br>') + '<br>→ Grok Bot にこのエラー文を返して直してもらってください。</div>' : '<div class="note">' + rules.length + '件とも検査に通りました。<br>' + rules.map((r) => '・' + esc(r.text)).join('<br>') + '</div>') +
+      (warns.length ? '<p class="mute small">' + warns.map((w) => esc(w.message)).join('<br>') + '</p>' : '') +
+      ((data.questions || []).length ? '<p class="small"><b>Grok Bot からの質問:</b><br>' + data.questions.map(esc).join('<br>') + '</p>' : '');
+  }
+
+  const SAMPLE_NL = ['車出しは運転できる人だけ', '旗当番は1家庭あたり月2回まで', '高学年の親は夜の夏祭りはなるべく避ける'];
+  const SAMPLE_RULES = [
+    { id: 'kuruma-driver', type: 'require_skill', duty: { types: ['kuruma'] }, skills: ['運転可'], level: 'hard', text: '車出しは運転できる人だけ' },
+    { id: 'hata-month-2', type: 'max_count', who: { all: true }, duty: { types: ['hata'] }, max: 2, per: 'month', level: 'hard', text: '旗当番は1家庭あたり月2回まで' },
+    { id: 'upper-no-evening', type: 'avoid', who: { bands: ['高学年'] }, duty: { types: ['natsumatsuri'], time: 'evening' }, level: 'soft', weight: 1, text: '高学年の親は夜の夏祭りはなるべく避ける' }
+  ];
+
+  // ================= 作成・結果 =================
+  function kpi(label, before, after, better) {
+    return `<div class="kpi"><span>${label}</span><b><span class="from">${before}</span>${after}</b><span>${better || ''}</span></div>`;
+  }
+  function diffChart(evA, evB, w, h) {
+    // 家庭ごとの「目標との差」（前年度込み・持ち分あたり）を、素朴な輪番と並べて描く
+    const fa = evA.families.filter((r) => r.weight > 0), fb = evB.families.filter((r) => r.weight > 0);
+    const va = fa.map((r) => r.diff / r.weight).sort((a, b) => a - b), vb = fb.map((r) => r.diff / r.weight).sort((a, b) => a - b);
+    const mx = Math.max(1, ...va.map(Math.abs), ...vb.map(Math.abs));
+    const n = va.length, bw = (w - 60) / n, y0 = h / 2;
+    const bars = (vals, color, off) => vals.map((v, i) => { const bh = Math.abs(v) / mx * (h / 2 - 18); return `<rect x="${(50 + i * bw + off).toFixed(1)}" y="${(v > 0 ? y0 - bh : y0).toFixed(1)}" width="${Math.max(1, bw / 2 - 0.5).toFixed(1)}" height="${Math.max(0.5, bh).toFixed(1)}" fill="${color}"/>`; }).join('');
+    return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="家庭ごとの目標との差">
+      <line x1="50" x2="${w - 8}" y1="${y0}" y2="${y0}" stroke="#999"/>
+      <text x="4" y="16" font-size="11" fill="#555">多い +${mx.toFixed(1)}</text><text x="4" y="${h - 6}" font-size="11" fill="#555">少ない −${mx.toFixed(1)}</text><text x="4" y="${y0 + 4}" font-size="11" fill="#555">目標</text>
+      ${bars(vb, '#c9b8a6', 0)}${bars(va, '#1d6b52', bw / 2)}
+      <rect x="${w - 210}" y="6" width="10" height="10" fill="#c9b8a6"/><text x="${w - 196}" y="15" font-size="11">素朴な輪番</text>
+      <rect x="${w - 120}" y="6" width="10" height="10" fill="#1d6b52"/><text x="${w - 106}" y="15" font-size="11">toban</text></svg>`;
+  }
+  function renderResult() {
+    const p = state.project, v = T.model.validateProject(p);
+    let html = `<section class="card noprint"><h2>当番表を作る</h2>
+      ${v.ok ? '<p class="small">入力に問題はありません。</p>' : '<div class="warnbox">' + v.errors.slice(0, 12).map(esc).join('<br>') + (v.errors.length > 12 ? '<br>…ほか' + (v.errors.length - 12) + '件' : '') + '</div>'}
+      ${v.warnings.length ? '<p class="mute small">' + v.warnings.map(esc).join('<br>') + '</p>' : ''}
+      <div class="row" style="margin-top:8px"><button class="btn main" data-act="solve" ${v.ok ? '' : 'disabled'}>当番表を作る</button><label class="chk">試行の番号（seed）<input id="seed" type="number" value="${state.seed || 1}" style="width:6em"></label></div>
+      <p class="mute small">同じ入力・同じ番号なら同じ結果になります。番号を変えると、同じくらい公平な別の案が出ます。</p></section>`;
+    const res = state.result;
+    if (!res) return html;
+    const ev = state.ev, en = state.evNaive, ex = state.ex, s = ev.summary, n = en.summary;
+    const top = html; html = '';
+    html += `<section class="card"><h2>公平さ（素朴な輪番 → toban）</h2>
+      <p class="mute small">素朴な輪番 = 子ども単位の名簿順に回し、その日に入れない家庭だけ飛ばす方法。負担の重さ・前年度・軽減・間隔は考えません。</p>
+      <div class="kpis">
+        ${kpi('前年度込み負担の幅（持ち分あたり）', n.cumulativePerShare.range, s.cumulativePerShare.range, '小さいほど公平')}
+        ${kpi('目標との差の最大', n.maxAbsDiffFromTarget, s.maxAbsDiffFromTarget, '負担の単位')}
+        ${kpi('1週間以内に再び当番', n.sameWeekPairs + '回', s.sameWeekPairs + '回', '同じ家庭の連続')}
+        ${kpi('希望・優先に沿った回数', n.prefHits, s.prefHits, '多いほど良い')}
+        ${kpi('埋まらなかった枠', n.unfilled, s.unfilled, '')}
+        ${kpi('ルール違反（必ず守る条件）', n.hardViolations, s.hardViolations, '')}
+      </div>
+      <h3>家庭ごとの目標との差</h3>${diffChart(ev, en, 640, 200)}
+      <p class="mute small">計算 ${res.ms}ms・枠 ${s.slots}・家庭 ${s.activeFamilies}（免除 ${s.exemptFamilies}）。重み付きEF1（ある家庭の当番を1つ減らせば他の家庭より多くない）を満たさない組: ${n.ef1Violations} → ${s.ef1Violations}（全${s.ef1Pairs}組）。</p>
+      ${res.unfilled.length ? '<div class="warnbox">埋まらなかった枠が ' + res.unfilled.length + ' あります（表では「（未定）」）。入れる家庭が足りません。NG条件・最低間隔・ルールを見直すか、手で決めてください。</div>' : ''}
+    </section>`;
+    const fairness = html; html = '';
+    html += `<section class="card noprint"><h2>配る</h2><div class="row">
+      <button class="btn" data-act="print">印刷</button><button class="btn" data-act="xlsx">Excel</button><button class="btn" data-act="csv">CSV</button><button class="btn" data-act="famcsv">家庭別CSV</button><button class="btn" data-act="icszip">全家庭のiCal（ZIP）</button></div>
+      <div class="row" style="margin-top:8px"><label>家庭を選ぶ<select id="viewfam"><option value="">（全体の表）</option>${res.model.fams.map((f) => `<option value="${f.idx}" ${String(state.viewFam) === String(f.idx) ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select></label><button class="btn" data-act="ics" ${state.viewFam === '' ? 'disabled' : ''}>この家庭のiCal</button></div></section>`;
+    const share = html; html = '';
+    // 当番表
+    const rows = T.export.scheduleRows(res), vf = state.viewFam === '' ? null : +state.viewFam;
+    const months = {};
+    rows.forEach((r) => {
+      const famIdx = []; res.slotFam.forEach((f, si) => { if (res.model.slots[si].d === r.duty.idx) famIdx.push(f); });
+      if (vf !== null && !famIdx.includes(vf)) return;
+      (months[r.duty.date.slice(0, 7)] = months[r.duty.date.slice(0, 7)] || []).push(r);
+    });
+    html += `<section class="card"><h2>${esc(p.name)}${vf !== null ? ' — ' + esc(res.model.fams[vf].name) + 'さんの当番' : ''}</h2>
+      ${Object.keys(months).sort().map((mo) => `<div class="month"><h3>${mo.slice(0, 4)}年${+mo.slice(5)}月</h3><div class="scroll"><table><thead><tr><th>日付</th><th>当番</th><th class="hide-sm">時間</th><th>担当</th></tr></thead><tbody>
+        ${months[mo].map((r) => `<tr><td>${U.fmtDate(r.duty.date)}</td><td>${esc(r.duty.typeName)}</td><td class="hide-sm">${esc(r.duty.start)}${r.duty.end ? '–' + esc(r.duty.end) : ''}</td><td>${r.names.map((x) => x === '（未定）' ? '<span class="err">（未定）</span>' : esc(x)).join('、')}</td></tr>`).join('')}
+      </tbody></table></div></div>`).join('')}</section>`;
+    // 説明
+    html += `<section class="card"><h2>なぜこの割り当てか（家庭ごとの説明）</h2>
+      <p class="mute small">目標 = 全家庭の負担（今年の当番＋引き継ぐ前年度分）を持ち分で割ったもの。差が ±1 未満ならほぼ目標どおりです。</p>
+      ${ex.filter((e) => vf === null || e.r.fam.idx === vf).map((e) => `<div class="fam-ex"><b>${esc(e.name)}</b> <span class="mute small">${esc(e.id)}</span><br>${esc(e.text)}</div>`).join('')}</section>`;
+    if (vf === null) return top + fairness + share + html;
+    return share + html + fairness + top;
+  }
+
+  function runSolve() {
+    const btn = $('[data-act=solve]'); if (btn) { btn.disabled = true; btn.textContent = '計算中…'; }
+    setTimeout(() => {
+      try {
+        state.seed = +($('#seed') && $('#seed').value) || 1;
+        state.result = T.solver.solve(state.project, { seed: state.seed });
+        state.naive = T.solver.naiveRotation(state.project);
+        state.ev = T.metrics.evaluate(state.result); state.evNaive = T.metrics.evaluate(state.naive);
+        state.ex = T.metrics.explain(state.result, state.ev);
+        render(); toast('できました（' + state.result.ms + 'ms）');
+      } catch (e) { toast(e.message.split('\n')[0]); render(); }
+    }, 30);
+  }
+
+  // ================= 共通 =================
+  function render() {
+    document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === state.tab));
+    const need = state.tab !== 'home' && !state.project;
+    $('#main').innerHTML = need ? '<section class="card"><p>まず「はじめに」でデモを開くか、新しく作ってください。</p></section>' :
+      state.tab === 'home' ? renderHome() : state.tab === 'families' ? renderFamilies() : state.tab === 'duties' ? renderDuties() : state.tab === 'rules' ? renderRules() : renderResult();
+    $('#savestate').textContent = persistOn() ? 'この端末に保存中' : '保存していません（JSONに保存できます）';
+  }
+  function setProject(p) { state.project = p; state.result = null; state.pending = null; state.pendingHtml = ''; save(); }
+
+  const actions = {
+    demo() { setProject(T.demo.demoProject()); state.tab = 'result'; render(); toast('架空の学校（60家庭）を開きました'); },
+    new() { if (state.project && !confirm('いま開いているデータを閉じて、新しく作りますか？')) return; setProject(emptyProject()); state.tab = 'families'; render(); },
+    open() { pickFile('.json,application/json', (txt) => { try { const p = JSON.parse(txt); setProject(p); render(); toast('開きました'); } catch (e) { toast('JSONとして読めません'); } }); },
+    savejson() { download((state.project.name || 'toban') + '.json', JSON.stringify(state.project, null, 1), 'application/json'); },
+    persist(el) { try { if (el.checked) { localStorage.setItem(LS_ON, '1'); save(); } else { localStorage.removeItem(LS_ON); localStorage.removeItem(LS_KEY); } } catch (e) { toast('この環境では保存できません'); } render(); },
+    wipe() { if (!confirm('この端末に保存したデータと、いま開いているデータを消します。よろしいですか？')) return; try { localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_ON); } catch (e) { /* */ } state.project = null; state.result = null; render(); toast('消しました'); },
+    addfam() { const fs = state.project.families; let n = fs.length + 1, id; do { id = 'F' + String(n++).padStart(2, '0'); } while (fs.some((f) => f.id === id)); fs.push({ id, name: '家庭' + fs.length, children: [], tags: [], skills: [], ngWeekdays: [], ngDates: [], volunteer: [] }); save(); render(); const d = document.querySelector('[data-fi="' + (fs.length - 1) + '"]'); if (d) { d.open = true; d.scrollIntoView(); } },
+    delfam(el) { const f = state.project.families[+el.dataset.i]; if (!confirm(f.name + ' を削除しますか？')) return; state.project.families.splice(+el.dataset.i, 1); save(); render(); },
+    importfam() { pickFile('.csv,text/csv', (txt) => { const r = T.export.familiesFromCSV(txt); if (r.errors.length) { toast(r.errors[0]); return; } if (state.project.families.length && !confirm('いまの ' + state.project.families.length + ' 家庭を、CSVの ' + r.families.length + ' 家庭で置き換えますか？')) return; state.project.families = r.families; save(); render(); toast(r.families.length + '家庭を読み込みました'); }); },
+    exportfam() { download('名簿.csv', T.export.familiesToCSV(state.project.families), 'text/csv'); },
+    famtemplate() { download('名簿ひな形.csv', T.export.toCSV([T.export.FAMILY_HEADER, ['F01', '青木', '1;4', '役員', '運転可', '水', '2027-05-10', '', '', '', '', 'hata', '6']]), 'text/csv'); },
+    addtype() { const name = $('#newtype').value.trim(); if (!name) { toast('名前を入れてください'); return; } const ts = state.project.dutyTypes; let i = ts.length + 1, id; do { id = 't' + i++; } while (ts.some((t) => t.id === id)); ts.push({ id, name, burden: 1, slots: 2, start: '', end: '', place: '' }); save(); render(); },
+    deltype(el) { const t = state.project.dutyTypes[+el.dataset.i]; const used = state.project.duties.filter((d) => d.type === t.id).length; if (!confirm(t.name + ' を削除しますか？' + (used ? '（この種類の日程 ' + used + '件も消えます）' : ''))) return; state.project.duties = state.project.duties.filter((d) => d.type !== t.id); state.project.dutyTypes.splice(+el.dataset.i, 1); save(); render(); },
+    gen() {
+      try {
+        const mode = $('#g-mode').value, wds = [...document.querySelectorAll('.g-wd:checked')].map((x) => +x.value);
+        const exclude = parseExclude($('#g-ex').value).concat($('#g-hol').checked ? T.demo.HOLIDAYS : []);
+        const o = { type: $('#g-type').value, from: $('#g-from').value, to: $('#g-to').value, exclude };
+        if (mode === 'nth') { if (!wds.length) { toast('曜日を1つ選んでください'); return; } o.nthWeekday = { weekday: wds[0], n: +$('#g-n').value }; } else o.weekdays = wds;
+        const ds = T.demo.generateDuties(o); const have = new Set(state.project.duties.map((d) => d.type + d.date));
+        const add = ds.filter((d) => !have.has(d.type + d.date));
+        let k = state.project.duties.length; add.forEach((d) => { d.id = 'd' + String(++k).padStart(4, '0') + Math.random().toString(36).slice(2, 5); });
+        state.project.duties = state.project.duties.concat(add); save(); render(); toast(add.length + '件追加しました' + (ds.length - add.length ? '（重複' + (ds.length - add.length) + '件は除外）' : ''));
+      } catch (e) { toast(e.message); }
+    },
+    addevent() { const date = $('#e-date').value; if (!U.isValidDate(date)) { toast('日付を選んでください'); return; } const d = { id: 'e' + Date.now().toString(36), type: $('#e-type').value, date }; const sl = parseInt($('#e-slots').value, 10); if (sl > 0) d.slots = sl; state.project.duties.push(d); save(); render(); toast('追加しました'); },
+    delduty(el) { state.project.duties.splice(+el.dataset.i, 1); save(); render(); },
+    clearduties() { if (!confirm('日程を全部消しますか？')) return; state.project.duties = []; save(); render(); },
+    delrule(el) { state.project.rules.splice(+el.dataset.i, 1); save(); render(); },
+    copyprompt() {
+      const sents = $('#nl').value.split('\n').map((x) => x.trim()).filter(Boolean);
+      if (!sents.length) { toast('ルールの文を書いてください'); return; }
+      const txt = grokPrompt(sents);
+      const done = () => toast('コピーしました。Grok Bot に貼ってください');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => { $('#pasted').value = txt; toast('コピーできない環境です。下の欄に依頼文を出しました'); });
+      else { $('#pasted').value = txt; toast('コピーできない環境です。下の欄に依頼文を出しました'); }
+    },
+    checkrules() { checkPasted(); $('#rulecheck').innerHTML = state.pendingHtml; const b = $('[data-act=addrules]'); if (b) b.disabled = !state.pending; },
+    addrules() { if (!state.pending) return; state.project.rules = (state.project.rules || []).concat(state.pending); const n = state.pending.length; state.pending = null; state.pendingHtml = ''; save(); render(); toast(n + '件のルールを追加しました'); },
+    saverawrules() { try { const rules = JSON.parse($('#rawrules').value); const v = R.validateRules(rules, state.project); if (!v.ok) { toast(v.errors[0].message); return; } state.project.rules = rules; save(); render(); toast('保存しました'); } catch (e) { toast('JSONとして読めません'); } },
+    sample() {
+      $('#nl').value = SAMPLE_NL.join('\n');
+      $('#pasted').value = JSON.stringify({ rules: SAMPLE_RULES }, null, 1);
+      actions.checkrules(); toast('見本です（Grok Bot の答えの例）');
+    },
+    solve() { runSolve(); },
+    print() { window.print(); },
+    xlsx() { download((state.project.name || '当番表') + '.xlsx', new Blob([T.export.resultXLSX(state.result, state.ex)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); },
+    csv() { download('当番表.csv', T.export.scheduleCSV(state.result), 'text/csv'); },
+    famcsv() { download('家庭別.csv', T.export.familyCSV(state.result, state.ex), 'text/csv'); },
+    ics() { const i = +state.viewFam; download('当番_' + state.result.model.fams[i].name + '.ics', T.export.icsForFamily(state.result, i), 'text/calendar'); },
+    icszip() { const res = state.result; const files = res.model.fams.filter((f) => res.slotFam.includes(f.idx)).map((f) => ({ name: f.id + '_' + f.name + '.ics', data: T.export.icsForFamily(res, f.idx) })); download('当番_iCal.zip', new Blob([T.export.zip(files)], { type: 'application/zip' })); }
+  };
+
+  document.addEventListener('click', (e) => {
+    const tab = e.target.closest('#tabs button'); if (tab) { state.tab = tab.dataset.tab; render(); window.scrollTo(0, 0); return; }
+    const a = e.target.closest('[data-act]'); if (!a || a.tagName === 'INPUT') return;
+    const f = actions[a.dataset.act]; if (f) { e.preventDefault(); f(a); }
+  });
+  document.addEventListener('change', (e) => {
+    const el = e.target;
+    if (el.dataset.act === 'persist') return actions.persist(el);
+    if (el.id === 'viewfam') { state.viewFam = el.value; render(); return; }
+    if (el.dataset.fk) return onFamilyInput(el);
+    if (el.dataset.tk) return onTypeInput(el);
+    const p = state.project; if (!p) return;
+    if (el.dataset.bind === 'name') { p.name = el.value; save(); }
+    if (el.dataset.sk) { p.settings = p.settings || {}; const k = el.dataset.sk; p.settings[k] = k === 'historyWeight' ? Math.max(0, Math.min(1, Number(el.value) / 100)) : (k === 'minGapDays' || k === 'softGapDays') ? parseInt(el.value, 10) || 0 : el.value; save(); }
+    if (el.dataset.ek) { p.settings = p.settings || {}; p.settings.exemptFactors = Object.assign({}, p.settings.exemptFactors || {}, { [el.dataset.ek]: Number(el.value) }); save(); }
+    if (el.dataset.bk) { p.settings = p.settings || {}; p.settings.gradeBands = Object.assign({}, T.model.settingsOf(p).gradeBands, { [el.dataset.bk]: list(el.value).map(Number).filter((n) => n >= 1 && n <= 9) }); save(); }
+  });
+  document.addEventListener('input', (e) => { if (e.target.dataset.act === 'famfilter') { state.famFilter = e.target.value; const pos = e.target.selectionStart; render(); const i = $('[data-act=famfilter]'); i.focus(); i.setSelectionRange(pos, pos); } });
+
+  // 起動: 保存があれば読み込む。#demo で始めるとデモを開く（スクリーンショット用に &tab= &solve=1 &fam= も使える）
+  try { if (persistOn()) { const s = localStorage.getItem(LS_KEY); if (s) state.project = JSON.parse(s); } } catch (e) { /* */ }
+  const h = new URLSearchParams(location.hash.replace(/^#/, ''));
+  if (h.has('demo')) state.project = T.demo.demoProject();
+  if (h.get('tab')) state.tab = h.get('tab');
+  if (h.get('fam') !== null && h.get('fam') !== undefined && h.has('fam')) state.viewFam = h.get('fam');
+  render();
+  if (h.get('solve') === '1' && state.project) runSolve();
+  if (h.get('sample') === '1' && state.tab === 'rules') setTimeout(() => { actions.sample(); }, 50);
+  if (h.get('open')) setTimeout(() => { const d = document.querySelector(h.get('open')); if (d) d.open = true; }, 50);
+})();
+</script>
+</body>
+</html>

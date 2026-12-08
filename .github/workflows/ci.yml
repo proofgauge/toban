@@ -1,0 +1,21 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ matrix.node }}" }
+      - run: npm test
+      - run: npm run check-build
+      - run: node cli/toban.js validate examples/demo-school.json
+      - name: ブラウザで実際に操作する確認（Chrome）
+        if: matrix.node == 22
+        run: node scripts/e2e.mjs
+        env: { CHROME: google-chrome }

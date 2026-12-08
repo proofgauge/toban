@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/proofgauge/toban/schema/rules.schema.json",
+  "title": "toban ルールJSON",
+  "description": "普通の日本語の当番ルールを機械で扱える形にしたもの。1件 = 1つの文。src/rules.js の validateRules はこのスキーマに加えて、名簿・当番の種類との突き合わせも行う。",
+  "type": "object",
+  "required": ["rules"],
+  "additionalProperties": false,
+  "properties": {
+    "rules": { "type": "array", "items": { "$ref": "#/$defs/rule" } },
+    "questions": { "type": "array", "items": { "type": "string" }, "description": "変換できなかった文について利用者に聞くこと" }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,47}$" },
+    "text": { "type": "string", "minLength": 1, "description": "元の日本語の文（そのまま）" },
+    "weight": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
+    "strs": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "who": {
+      "type": "object", "minProperties": 1, "additionalProperties": false,
+      "properties": {
+        "all": { "const": true },
+        "families": { "$ref": "#/$defs/strs" },
+        "grades": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 1, "maximum": 9 } },
+        "bands": { "$ref": "#/$defs/strs" },
+        "tags": { "$ref": "#/$defs/strs" },
+        "skills": { "$ref": "#/$defs/strs" },
+        "exempt": { "type": "array", "minItems": 1, "items": { "enum": ["乳幼児", "介護", "ひとり親", "本人の事情", "その他"] } },
+        "not": { "$ref": "#/$defs/who" }
+      }
+    },
+    "duty": {
+      "type": "object", "minProperties": 1, "additionalProperties": false,
+      "properties": {
+        "all": { "const": true },
+        "types": { "$ref": "#/$defs/strs" },
+        "weekdays": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 0, "maximum": 6 }, "description": "0=日 1=月 … 6=土" },
+        "months": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 1, "maximum": 12 } },
+        "dates": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" } },
+        "time": { "enum": ["morning", "afternoon", "evening"], "description": "開始が12時前 / 17時前 / 17時以降" }
+      }
+    },
+    "rule": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["id", "type", "text", "who", "duty"],
+          "properties": { "id": { "$ref": "#/$defs/id" }, "type": { "const": "prefer" }, "text": { "$ref": "#/$defs/text" }, "note": { "type": "string" },
+            "level": { "const": "soft" }, "weight": { "$ref": "#/$defs/weight" }, "who": { "$ref": "#/$defs/who" }, "duty": { "$ref": "#/$defs/duty" } } },
+        { "type": "object", "additionalProperties": false, "required": ["id", "type", "text", "who", "duty"],
+          "properties": { "id": { "$ref": "#/$defs/id" }, "type": { "const": "avoid" }, "text": { "$ref": "#/$defs/text" }, "note": { "type": "string" },
+            "level": { "enum": ["hard", "soft"] }, "weight": { "$ref": "#/$defs/weight" }, "who": { "$ref": "#/$defs/who" }, "duty": { "$ref": "#/$defs/duty" } } },
+        { "type": "object", "additionalProperties": false, "required": ["id", "type", "text", "duty", "skills"],
+          "properties": { "id": { "$ref": "#/$defs/id" }, "type": { "const": "require_skill" }, "text": { "$ref": "#/$defs/text" }, "note": { "type": "string" },
+            "level": { "const": "hard" }, "duty": { "$ref": "#/$defs/duty" }, "skills": { "$ref": "#/$defs/strs" } } },
+        { "type": "object", "additionalProperties": false, "required": ["id", "type", "text", "who", "duty", "max"],
+          "properties": { "id": { "$ref": "#/$defs/id" }, "type": { "const": "max_count" }, "text": { "$ref": "#/$defs/text" }, "note": { "type": "string" },
+            "level": { "enum": ["hard", "soft"] }, "weight": { "$ref": "#/$defs/weight" }, "who": { "$ref": "#/$defs/who" }, "duty": { "$ref": "#/$defs/duty" },
+            "max": { "type": "integer", "minimum": 0, "maximum": 366 }, "per": { "enum": ["year", "month"] } } },
+        { "type": "object", "additionalProperties": false, "required": ["id", "type", "text", "days"],
+          "properties": { "id": { "$ref": "#/$defs/id" }, "type": { "const": "min_gap_days" }, "text": { "$ref": "#/$defs/text" }, "note": { "type": "string" },
+            "level": { "enum": ["hard", "soft"] }, "weight": { "$ref": "#/$defs/weight" }, "days": { "type": "integer", "minimum": 0, "maximum": 180 } } },
+        { "type": "object", "additionalProperties": false, "required": ["id", "type", "text", "families", "mode"],
+          "properties": { "id": { "$ref": "#/$defs/id" }, "type": { "const": "pair" }, "text": { "$ref": "#/$defs/text" }, "note": { "type": "string" },
+            "level": { "enum": ["hard", "soft"] }, "weight": { "$ref": "#/$defs/weight" }, "families": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "string", "minLength": 1 } },
+            "mode": { "enum": ["apart", "together"] }, "scope": { "const": "day" } } },
+        { "type": "object", "additionalProperties": false, "required": ["id", "type", "text", "who", "factor"],
+          "properties": { "id": { "$ref": "#/$defs/id" }, "type": { "const": "load_factor" }, "text": { "$ref": "#/$defs/text" }, "note": { "type": "string" },
+            "level": { "const": "hard" }, "who": { "$ref": "#/$defs/who" }, "factor": { "type": "number", "minimum": 0, "maximum": 3 } } },
+        { "type": "object", "additionalProperties": false, "required": ["id", "type", "text", "mode"],
+          "properties": { "id": { "$ref": "#/$defs/id" }, "type": { "const": "sibling_mode" }, "text": { "$ref": "#/$defs/text" }, "note": { "type": "string" },
+            "level": { "const": "hard" }, "mode": { "enum": ["family", "per_child"] } } }
+      ]
+    }
+  }
+}

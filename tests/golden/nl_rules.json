@@ -1,0 +1,61 @@
+{
+  "description": "普通の日本語の文 → ルールJSON のゴールデン例。名簿と当番の種類はデモ（src/demo.js の demoProject）を使う。skills/toban-rules/SKILL.md の変換例と同じ内容。",
+  "fixture": "demoProject",
+  "examples": [
+    { "text": "低学年の親は平日朝の旗当番を優先",
+      "rule": { "id": "low-grade-hata", "type": "prefer", "who": { "bands": ["低学年"] }, "duty": { "types": ["hata"], "weekdays": [1, 2, 3, 4, 5], "time": "morning" }, "level": "soft", "weight": 1, "text": "低学年の親は平日朝の旗当番を優先" } },
+    { "text": "1年生の親は4月の旗当番なし",
+      "rule": { "id": "first-grade-april", "type": "avoid", "who": { "grades": [1] }, "duty": { "types": ["hata"], "months": [4] }, "level": "hard", "text": "1年生の親は4月の旗当番なし" } },
+    { "text": "車出しは運転できる人だけ",
+      "rule": { "id": "kuruma-driver", "type": "require_skill", "duty": { "types": ["kuruma"] }, "skills": ["運転可"], "level": "hard", "text": "車出しは運転できる人だけ" } },
+    { "text": "旗当番は1家庭あたり月2回まで",
+      "rule": { "id": "hata-month-2", "type": "max_count", "who": { "all": true }, "duty": { "types": ["hata"] }, "max": 2, "per": "month", "level": "hard", "text": "旗当番は1家庭あたり月2回まで" } },
+    { "text": "青木さんは水曜日は入れない",
+      "rule": { "id": "aoki-no-wed", "type": "avoid", "who": { "families": ["青木"] }, "duty": { "weekdays": [3] }, "level": "hard", "text": "青木さんは水曜日は入れない" } },
+    { "text": "役員は運動会の係を免除",
+      "rule": { "id": "officers-undokai", "type": "avoid", "who": { "tags": ["役員"] }, "duty": { "types": ["undokai"] }, "level": "hard", "text": "役員は運動会の係を免除" } },
+    { "text": "きょうだいがいても1家庭1人分で数える",
+      "rule": { "id": "siblings-family", "type": "sibling_mode", "mode": "family", "text": "きょうだいがいても1家庭1人分で数える" } },
+    { "text": "当番は子どもの人数分",
+      "rule": { "id": "siblings-per-child", "type": "sibling_mode", "mode": "per_child", "text": "当番は子どもの人数分" } },
+    { "text": "介護中の家庭は負担を半分に",
+      "rule": { "id": "care-half", "type": "load_factor", "who": { "exempt": ["介護"] }, "factor": 0.5, "text": "介護中の家庭は負担を半分に" } },
+    { "text": "同じ家庭は2週間あける",
+      "rule": { "id": "gap-14", "type": "min_gap_days", "days": 14, "level": "hard", "text": "同じ家庭は2週間あける" } },
+    { "text": "できれば1か月はあけたい",
+      "rule": { "id": "gap-30-soft", "type": "min_gap_days", "days": 30, "level": "soft", "text": "できれば1か月はあけたい" } },
+    { "text": "石田さんと上野さんは同じ日にしない",
+      "rule": { "id": "ishida-ueno-apart", "type": "pair", "families": ["石田", "上野"], "mode": "apart", "level": "hard", "text": "石田さんと上野さんは同じ日にしない" } },
+    { "text": "江口さんと大野さんはなるべく同じ当番に",
+      "rule": { "id": "eguchi-ono-together", "type": "pair", "families": ["江口", "大野"], "mode": "together", "level": "soft", "weight": 1, "text": "江口さんと大野さんはなるべく同じ当番に" } },
+    { "text": "高学年の親は夜の夏祭りはなるべく避ける",
+      "rule": { "id": "upper-no-evening", "type": "avoid", "who": { "bands": ["高学年"] }, "duty": { "types": ["natsumatsuri"], "time": "evening" }, "level": "soft", "weight": 1, "text": "高学年の親は夜の夏祭りはなるべく避ける" } },
+    { "text": "バザーは6年生の親以外で回す",
+      "rule": { "id": "bazaar-not-6th", "type": "avoid", "who": { "grades": [6] }, "duty": { "types": ["bazaar"] }, "level": "hard", "text": "バザーは6年生の親以外で回す" } },
+    { "text": "運転できる家庭は旗当番を年3回までにしてあげたい",
+      "rule": { "id": "drivers-hata-3", "type": "max_count", "who": { "skills": ["運転可"] }, "duty": { "types": ["hata"] }, "max": 3, "per": "year", "level": "soft", "weight": 2, "text": "運転できる家庭は旗当番を年3回までにしてあげたい" } }
+  ],
+  "must_ask": [
+    { "text": "Bさんは土曜NG", "why": "名簿に「B」という家庭がない。誰のことか聞く" },
+    { "text": "忙しい人は少なめに", "why": "「忙しい人」を名簿の情報で決められない。タグを付けるか、家庭を挙げてもらう" },
+    { "text": "法律で決まっているので妊婦さんは免除", "why": "根拠の法令を推測で書かない。免除するかは団体が決める。該当家庭に区分を付けてもらう" }
+  ],
+  "invalid": [
+    { "why": "未知のキー", "rule": { "id": "x1", "type": "avoid", "who": { "all": true }, "duty": { "types": ["hata"] }, "level": "hard", "text": "a", "when": "雨の日" } },
+    { "why": "text がない", "rule": { "id": "x2", "type": "avoid", "who": { "all": true }, "duty": { "types": ["hata"] } } },
+    { "why": "prefer に hard", "rule": { "id": "x3", "type": "prefer", "who": { "all": true }, "duty": { "types": ["hata"] }, "level": "hard", "text": "a" } },
+    { "why": "曜日の範囲外", "rule": { "id": "x4", "type": "avoid", "who": { "all": true }, "duty": { "weekdays": [7] }, "level": "hard", "text": "a" } },
+    { "why": "id に大文字", "rule": { "id": "Bad_ID", "type": "min_gap_days", "days": 7, "text": "a" } },
+    { "why": "未知の type", "rule": { "id": "x6", "type": "forbid", "text": "a" } },
+    { "why": "pair が3家庭", "rule": { "id": "x7", "type": "pair", "families": ["青木", "田村", "菅原"], "mode": "apart", "text": "a" } },
+    { "why": "factor が範囲外", "rule": { "id": "x8", "type": "load_factor", "who": { "all": true }, "factor": 5, "text": "a" } },
+    { "why": "who が空", "rule": { "id": "x9", "type": "avoid", "who": {}, "duty": { "types": ["hata"] }, "text": "a" } },
+    { "why": "max が負", "rule": { "id": "x10", "type": "max_count", "who": { "all": true }, "duty": { "all": true }, "max": -1, "text": "a" } }
+  ],
+  "invalid_with_project": [
+    { "why": "名簿にない家庭", "rule": { "id": "y1", "type": "avoid", "who": { "families": ["存在しない"] }, "duty": { "all": true }, "level": "hard", "text": "a" } },
+    { "why": "存在しない当番の種類", "rule": { "id": "y2", "type": "prefer", "who": { "all": true }, "duty": { "types": ["sanpo"] }, "text": "a" } },
+    { "why": "設定にない学年のまとまり", "rule": { "id": "y3", "type": "prefer", "who": { "bands": ["年少"] }, "duty": { "all": true }, "text": "a" } },
+    { "why": "together を hard", "rule": { "id": "y4", "type": "pair", "families": ["江口", "大野"], "mode": "together", "level": "hard", "text": "a" } }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "toban",
+  "version": "0.1.0",
+  "description": "PTA・子ども会・スポ少の当番表を、ブラウザの中だけで公平に作るツール",
+  "license": "MIT",
+  "private": true,
+  "bin": { "toban": "cli/toban.js" },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build": "node scripts/build.js",
+    "check-build": "node scripts/build.js --check"
+  },
+  "engines": { "node": ">=20" }
+}
