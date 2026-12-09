@@ -32,15 +32,72 @@ const parsed2028 = T.holidays.parseCSV(fs.readFileSync(csv2028, 'utf8'));
 if (parsed2028.maxYear !== 2028) throw new Error('試験用CSVの作成に失敗');
 const jsonCsvFam = path.join(work, 'fam.csv');
 
-const port = 9333 + Math.floor(Math.random() * 500);
-const proc = spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', '--allow-file-access-from-files=false', '--remote-debugging-port=' + port, '--user-data-dir=' + path.join(work, 'profile'), 'about:blank'], { stdio: 'ignore' });
+// --- Chrome の起動（CI で、デバッグ用ポートが応答する前に進んでしまうことがあったので、応答を待ってから始め、だめなら1回だけ起動し直す）
+const STARTUP_TIMEOUT_MS = +(process.env.E2E_STARTUP_TIMEOUT_MS || 30000);   // 1回の起動で、デバッグ用ポートの応答を待つ上限
+const LAUNCH_ATTEMPTS = 2;                                                    // 最初の起動 ＋ 起動し直し1回
+
+// /json/version を繰り返し読み、webSocketDebuggerUrl が入るまで待つ
+async function waitForDebugger(inst, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  let last = '（まだ一度も応答なし）';
+  while (Date.now() < deadline) {
+    if (inst.spawnError) return { ok: false, why: 'Chrome を起動できませんでした: ' + inst.spawnError.message + '（CHROME=' + chrome + '）' };
+    if (inst.exit) return { ok: false, why: 'Chrome が途中で終了しました（終了コード ' + inst.exit.code + (inst.exit.signal ? '、シグナル ' + inst.exit.signal : '') + '）' };
+    try {
+      const r = await fetch('http://127.0.0.1:' + inst.port + '/json/version');
+      const v = await r.json();
+      if (v && typeof v.webSocketDebuggerUrl === 'string' && v.webSocketDebuggerUrl) return { ok: true, version: v };
+      last = '/json/version は応答しましたが webSocketDebuggerUrl がありません';
+    } catch (e) { last = (e.cause && e.cause.code) || e.message; }
+    await sleep(250);
+  }
+  return { ok: false, why: Math.round(timeoutMs / 1000) + '秒たっても Chrome のデバッグ用ポート（127.0.0.1:' + inst.port + '）が応答しませんでした。最後の状態: ' + last };
+}
+
+// デバッグ用ポートが応答するまで起動する。だめなら Chrome を止めて、別のポート・別のプロファイルでもう1回だけ起動する
+async function launchChrome() {
+  const failures = [];
+  for (let attempt = 1; attempt <= LAUNCH_ATTEMPTS; attempt++) {
+    const port = 9333 + Math.floor(Math.random() * 500);
+    const inst = { attempt, port, spawnError: null, exit: null, stderr: '' };
+    inst.proc = spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', '--allow-file-access-from-files=false', '--remote-debugging-port=' + port, '--user-data-dir=' + path.join(work, 'profile-' + attempt), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'], detached: true });   // detached: 別のプロセスグループにして、起動し直しのときに子プロセスごと止められるようにする
+    inst.proc.on('error', (e) => { inst.spawnError = e; });
+    inst.proc.on('exit', (code, signal) => { inst.exit = { code, signal }; });
+    inst.proc.stderr.on('data', (d) => { inst.stderr = (inst.stderr + d).slice(-2000); });
+    const t0 = Date.now();
+    const w = await waitForDebugger(inst, STARTUP_TIMEOUT_MS);
+    if (w.ok) {
+      if (attempt > 1) console.log('Chrome を起動し直して、デバッグ用ポートの応答を確認しました（' + attempt + '回目）');
+      return inst;
+    }
+    failures.push(attempt + '回目（ポート ' + port + '、' + ((Date.now() - t0) / 1000).toFixed(1) + '秒）: ' + w.why + (inst.stderr.trim() ? '\n    Chrome の出力: ' + inst.stderr.trim().split('\n').slice(-5).join('\n    ') : ''));
+    stopChrome(inst);
+    if (attempt < LAUNCH_ATTEMPTS) console.error('Chrome の起動 ' + attempt + '回目がだめだったので、起動し直します: ' + w.why);
+  }
+  const err = new Error('Chrome を ' + LAUNCH_ATTEMPTS + '回起動しましたが、どちらもデバッグ用ポートが応答しませんでした。ブラウザでの確認（e2e）は実行できていません（アプリの不具合とは限りません。Chrome があるか、CHROME の指定を確かめてください）。\n  - ' + failures.join('\n  - '));
+  err.startup = true;
+  throw err;
+}
+
+// Chrome とその子プロセスを止め、出力のパイプも閉じる（パイプが開いたままだと、確認が終わっても node が終了しない）
+function stopChrome(inst) {
+  if (!inst || !inst.proc) return;
+  try { process.kill(-inst.proc.pid, 'SIGKILL'); } catch (e) { try { inst.proc.kill('SIGKILL'); } catch (e2) { /* すでに終了 */ } }
+  try { inst.proc.stderr.destroy(); } catch (e) { /* */ }
+  inst.proc.unref();
+}
+
+let chromeInst = null;
 let ws, id = 0; const pending = new Map(); const errors = [], requests = [], violations = [], failed = new Map(), responded = new Set();
 const isLocal = (u) => /^(file|blob|data):/.test(u);
 const external = () => requests.filter((r) => !isLocal(r.url));
 const checks = []; const ok = (name, cond, extra) => { checks.push([name, !!cond, extra]); };
 try {
+  chromeInst = await launchChrome();
+  const port = chromeInst.port;
   let target;
-  for (let i = 0; i < 50 && !target; i++) { try { const r = await fetch('http://127.0.0.1:' + port + '/json/list'); target = (await r.json()).find((t) => t.type === 'page'); } catch (e) { await sleep(200); } }
+  for (let i = 0; i < 40 && !target; i++) { try { const r = await fetch('http://127.0.0.1:' + port + '/json/list'); target = (await r.json()).find((t) => t.type === 'page'); } catch (e) { /* 下で待つ */ } if (!target) await sleep(250); }
+  if (!target) { const err = new Error('Chrome のデバッグ用ポートは応答しましたが、操作用のページ（/json/list の type=page）が見つかりませんでした'); err.startup = true; throw err; }
   ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((r) => ws.addEventListener('open', r));
   ws.addEventListener('message', (m) => {
@@ -224,5 +281,5 @@ try {
   process.exitCode = checks.every((c) => c[1]) ? 0 : 1;
 } catch (e) {
   checks.forEach(([n, c, x]) => console.log((c ? 'ok   ' : 'FAIL ') + n + (c || !x ? '' : '  ← ' + x)));
-  console.error('中断:', e.message); process.exitCode = 1;
-} finally { try { ws && ws.close(); } catch (e) { /* */ } proc.kill(); }
+  console.error((e.startup ? '起動できませんでした: ' : '中断: ') + e.message); process.exitCode = 1;
+} finally { try { ws && ws.close(); } catch (e) { /* */ } stopChrome(chromeInst); }
