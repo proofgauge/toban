@@ -1,6 +1,6 @@
 {
   "name": "toban",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "PTA・子ども会・スポ少の当番表を、ブラウザの中だけで公平に作るツール",
   "license": "MIT",
   "private": true,

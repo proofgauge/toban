@@ -24,7 +24,7 @@ toban は「公平に割り当てる」「理由を数字で説明する」「�
 
 サーバも、アカウントも、インストールもありません。**ダウンロードしたファイルを、自分のパソコンのブラウザで開くだけ**です（Windows・Mac、Chrome / Edge / Safari / Firefox。ネットがなくても動きます）。
 
-1. 配布zip（`toban-v0.2.0.zip`。作り方は下の「開発」）を展開します。
+1. 配布zip（`toban-v0.2.1.zip`。作り方は下の「開発」）を展開します。
 2. 中の **`toban.html` をダブルクリック**します（ブラウザで開きます。1ファイルに全部入っています）。
 3. **はじめに →「デモを開く」** で、架空の学校（60家庭・1年分）を試せます。
 4. **家庭** に名簿を入れます（CSV読み込み可）。**当番** で種類と日程を作ります（「平日の毎朝」「毎月第2土曜」を一括作成、祝日・長期休みを除外）。
@@ -143,7 +143,7 @@ zipには、日本語の短い説明書「使い方.txt」、デモのデータ�
 ```sh
 npm test                 # ソルバー・ルール検証器・書き出し・祝日・手での直し・ビルドのテスト
 npm run build            # src/ と app/ から site/toban.html（1ファイル）を作る
-npm run release          # release/toban-v0.2.0.zip（toban.html + 使い方.txt + 例）を作る
+npm run release          # release/toban-v0.2.1.zip（toban.html + 使い方.txt + 例）を作る
 node scripts/e2e.mjs     # ヘッドレス Chrome で toban.html を file:// で開いて全工程を操作する確認
 node scripts/update-holidays.js   # 同梱の祝日データを内閣府から取り直す（配布版を作る人向け）
 node cli/toban.js solve examples/demo-school.json -o toban-out   # CLI（任意）
