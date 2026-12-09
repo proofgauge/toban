@@ -72,6 +72,7 @@ zipには、日本語の短い説明書「使い方.txt」、デモのデータ�
 
 **依頼文に名簿は入りません**（当番の種類・学年のまとまり・タグ名と、書いた文だけ）。家庭の名前は文に出てきた呼び名のまま返り、名簿との照合はアプリの中で行います。
 変換例16件（`tests/golden/nl_rules.json`）は CI で毎回、検証器と JSON Schema（[`schema/rules.schema.json`](schema/rules.schema.json)）の両方で検査しています。
+実際に10件を Grok Bot に変換させ、当番表を作るまで試した記録: [`examples/grok_trial/TRIAL.md`](examples/grok_trial/TRIAL.md)。
 
 | ルールの種類 | 例 |
 |---|---|
