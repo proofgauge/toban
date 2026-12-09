@@ -1,0 +1,20 @@
+{
+ "rules": [
+  {
+   "id": "officers-undokai",
+   "type": "avoid",
+   "who": {
+    "tags": [
+     "役員"
+    ]
+   },
+   "duty": {
+    "types": [
+     "natsumatsuri"
+    ]
+   },
+   "level": "soft",
+   "text": "役員は夏祭りも避ける"
+  }
+ ]
+}

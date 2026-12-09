@@ -1,0 +1,21 @@
+{
+ "rules": [
+  {
+   "id": "hata-min-3",
+   "type": "max_count",
+   "who": {
+    "all": true
+   },
+   "duty": {
+    "types": [
+     "hata"
+    ]
+   },
+   "min": 3,
+   "max": 3,
+   "per": "year",
+   "level": "hard",
+   "text": "全員が旗当番を3回"
+  }
+ ]
+}

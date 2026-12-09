@@ -53,11 +53,17 @@ try {
     console.log(v.ok ? 'OK: 当番表を作れます' : 'NG: 直してください'); process.exit(v.ok ? 0 : 1);
   } else if (cmd === 'validate-rules') {
     const data = readJSON(process.argv[3]), proj = arg('--project') ? readJSON(arg('--project')) : null;
-    const rules = Array.isArray(data) ? data : data.rules;
-    const v = T.rules.validateRules(rules, proj);
-    v.errors.forEach((e) => console.log('NG ルール' + (e.index + 1) + (e.id ? '（' + e.id + '）' : '') + ': ' + e.message));
-    v.warnings.forEach((e) => console.log('注意 ルール' + (e.index + 1) + (e.id ? '（' + e.id + '）' : '') + ': ' + e.message));
-    if (v.ok) rules.forEach((r) => console.log('OK ' + r.id + ': ' + r.text));
+    const rules = Array.isArray(data) ? data : (data.rules === undefined && Array.isArray(data.questions) ? [] : data.rules);
+    // アプリの「検査する」と同じく、プロジェクトにすでにあるルールと並べて検査する（id の重複などが分かる）。新しい分だけ表示する。
+    const existing = (proj && proj.rules) || [];
+    const v = T.rules.validateRules(Array.isArray(rules) ? existing.concat(rules) : rules, proj);
+    const own = (e) => e.index < 0 || e.index >= existing.length;
+    const label = (e) => (e.index < 0 ? '' : 'ルール' + (e.index - existing.length + 1) + (e.id ? '（' + e.id + '）' : '') + ': ');
+    v.errors = v.errors.filter(own); v.ok = v.errors.length === 0;
+    v.errors.forEach((e) => console.log('NG ' + label(e) + e.message));
+    v.warnings.filter(own).forEach((e) => console.log('注意 ' + label(e) + e.message));
+    if (!proj) console.log('注意 --project を付けていないので、名簿・当番の種類との突き合わせはしていません（家庭名・当番の種類・学年のまとまりが実在するかは未検査）');
+    if (v.ok) { rules.forEach((r) => console.log('OK ' + r.id + ': ' + r.text)); if (!rules.length) console.log('ルールは作られていません（質問に答えてからもう一度）'); }
     if (data.questions && data.questions.length) data.questions.forEach((q) => console.log('質問 ' + q));
     process.exit(v.ok ? 0 : 1);
   } else if (cmd === 'solve') {

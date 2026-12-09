@@ -1,0 +1,22 @@
+{
+ "rules": [
+  {
+   "id": "pool-grade5",
+   "type": "avoid",
+   "who": {
+    "not": {
+     "grades": [
+      5
+     ]
+    }
+   },
+   "duty": {
+    "types": [
+     "pool"
+    ]
+   },
+   "level": "hard",
+   "text": "プール当番は5年生の親だけ"
+  }
+ ]
+}

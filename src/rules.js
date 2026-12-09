@@ -19,6 +19,8 @@
   const WHO_KEYS = ['all', 'families', 'grades', 'bands', 'tags', 'skills', 'exempt', 'not'];
   const DUTY_KEYS = ['all', 'types', 'weekdays', 'months', 'dates', 'time'];
   const EXEMPT_CATEGORIES = ['乳幼児', '介護', 'ひとり親', '本人の事情', 'その他'];
+  // text は当番表の説明（家庭ごとの説明・違反の一覧）に出ることがある。家庭の事情の詳細や、確かめていない法律の話は残さない。
+  const TEXT_WARN = /法律|条例|法令|違法|病気|入院|障害|離婚|別居|生活保護|虐待|不登校|借金/;
 
   function bandsOf(project) { return T.model ? T.model.settingsOf(project).gradeBands : ((project.settings && project.settings.gradeBands) || {}); }
   function isObj(x) { return x && typeof x === 'object' && !Array.isArray(x); }
@@ -86,6 +88,7 @@
     for (const k of Object.keys(r)) if (!COMMON.includes(k) && !spec.fields.includes(k) && !(r.type === 'max_count' && k === 'per') && !(r.type === 'pair' && k === 'scope')) errs.push(r.type + ' に使えないキー「' + k + '」があります');
     if (typeof r.id !== 'string' || !/^[a-z0-9][a-z0-9-]{0,47}$/.test(r.id)) errs.push('id は英小文字・数字・ハイフン（48字まで）にしてください');
     if (typeof r.text !== 'string' || r.text.trim() === '') errs.push('text に元の日本語の文を入れてください');
+    else if (TEXT_WARN.test(r.text)) warns.push('text に「' + r.text.match(TEXT_WARN)[0] + '」が含まれています。家庭の事情や、確かめていない法律の話は、当番表の説明に出ることがあるので text から外してください（ルールの中身は変わりません）');
     const level = r.level === undefined ? spec.levels[0] : r.level;
     if (!spec.levels.includes(level)) errs.push(r.type + ' の level は ' + spec.levels.join(' / ') + ' のどれか');
     if (r.weight !== undefined && (typeof r.weight !== 'number' || !(r.weight > 0) || r.weight > 100)) errs.push('weight は 0より大きく100以下の数');

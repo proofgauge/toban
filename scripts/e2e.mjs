@@ -124,6 +124,9 @@ try {
   await ev(`document.querySelector('#pasted').value = JSON.stringify({rules:[{id:'x',type:'avoid',who:{families:['山田']},duty:{all:true},text:'山田さんは免除'}]})`);
   await click('[data-act=checkrules]'); await sleep(50);
   ok('名簿にない家庭のルールは拒否', (await text('#rulecheck')).includes('名簿にありません'));
+  await ev(`document.querySelector('#pasted').value = JSON.stringify({rules:[],questions:['何回までですか？']})`);
+  await click('[data-act=checkrules]'); await sleep(50);
+  ok('質問だけの答え（ルール0件）は「作られませんでした」と質問を出し、追加ボタンは押せない', (await text('#rulecheck')).includes('ルールは作られませんでした') && (await text('#rulecheck')).includes('何回までですか') && await ev(`document.querySelector('[data-act=addrules]').disabled`));
   await tab('result'); await click('[data-act=solve]'); await sleep(3000);
   ok('当番表ができる', (await text()).includes('なぜこの割り当てか'));
   ok('佐藤さんは月曜に入っていない', await ev(`[...document.querySelectorAll('tbody tr')].filter(tr=>tr.children[0].textContent.includes('(月)') && tr.textContent.includes('佐藤')).length===0`));

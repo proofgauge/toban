@@ -1,0 +1,2708 @@
+{
+ "format": "toban/1",
+ "name": "ひかりが丘小学校PTA・子ども会 2027年度（架空のデモ）",
+ "settings": {
+  "siblingMode": "family",
+  "minGapDays": 7,
+  "softGapDays": 28,
+  "historyWeight": 0.5,
+  "newFamilyHistory": "mean"
+ },
+ "families": [
+  {
+   "id": "F01",
+   "name": "青木",
+   "children": [
+    {
+     "grade": 2,
+     "cls": "1"
+    },
+    {
+     "grade": 4,
+     "cls": "1"
+    },
+    {
+     "grade": 6,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [
+    1
+   ],
+   "ngDates": [
+    "2027-10-30"
+   ],
+   "volunteer": [],
+   "history": 6.7
+  },
+  {
+   "id": "F02",
+   "name": "田村",
+   "children": [
+    {
+     "grade": 2,
+     "cls": "1"
+    },
+    {
+     "grade": 3,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [
+    "運転可"
+   ],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-06-18",
+    "2027-07-18"
+   ],
+   "volunteer": [],
+   "history": 7.7
+  },
+  {
+   "id": "F03",
+   "name": "菅原",
+   "children": [
+    {
+     "grade": 3,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [
+    "運転可"
+   ],
+   "ngWeekdays": [
+    2,
+    3
+   ],
+   "ngDates": [
+    "2027-05-20"
+   ],
+   "volunteer": [
+    "hata"
+   ],
+   "history": 12.3
+  },
+  {
+   "id": "F04",
+   "name": "工藤",
+   "children": [
+    {
+     "grade": 4,
+     "cls": "1"
+    }
+   ],
+   "tags": [
+    "役員"
+   ],
+   "skills": [],
+   "ngWeekdays": [
+    2
+   ],
+   "ngDates": [],
+   "volunteer": [],
+   "history": 11.1
+  },
+  {
+   "id": "F05",
+   "name": "浜田",
+   "children": [
+    {
+     "grade": 3,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-09-25",
+    "2028-01-07"
+   ],
+   "volunteer": [],
+   "history": 6.2
+  },
+  {
+   "id": "F06",
+   "name": "丸山",
+   "children": [
+    {
+     "grade": 4,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [
+    3,
+    4
+   ],
+   "ngDates": [
+    "2027-04-22",
+    "2027-08-23",
+    "2027-11-08"
+   ],
+   "volunteer": [],
+   "history": 7.8,
+   "exempt": {
+    "category": "乳幼児"
+   }
+  },
+  {
+   "id": "F07",
+   "name": "永井",
+   "children": [
+    {
+     "grade": 2,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [
+    "運転可"
+   ],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-04-17",
+    "2027-04-18",
+    "2028-02-18"
+   ],
+   "volunteer": [],
+   "history": 9.5
+  },
+  {
+   "id": "F08",
+   "name": "前田",
+   "children": [
+    {
+     "grade": 6,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-06-22",
+    "2027-10-31"
+   ],
+   "volunteer": [],
+   "history": 9.1
+  },
+  {
+   "id": "F09",
+   "name": "橋本",
+   "children": [
+    {
+     "grade": 3,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [],
+   "ngDates": [],
+   "volunteer": [],
+   "history": 8.7
+  },
+  {
+   "id": "F10",
+   "name": "中川",
+   "children": [
+    {
+     "grade": 3,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [
+    4
+   ],
+   "ngDates": [
+    "2027-05-05",
+    "2027-05-30",
+    "2028-02-09"
+   ],
+   "volunteer": [
+    "hata"
+   ],
+   "history": 11
+  },
+  {
+   "id": "F11",
+   "name": "高木",
+   "children": [
+    {
+     "grade": 5,
+     "cls": "1"
+    },
+    {
+     "grade": 6,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-04-19",
+    "2027-10-13",
+    "2027-12-27"
+   ],
+   "volunteer": [],
+   "history": 4.1
+  },
+  {
+   "id": "F12",
+   "name": "藤井",
+   "children": [
+    {
+     "grade": 3,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [
+    1
+   ],
+   "ngDates": [
+    "2027-07-29",
+    "2027-12-29",
+    "2028-01-27",
+    "2028-02-19"
+   ],
+   "volunteer": [],
+   "history": 6.7,
+   "exempt": {
+    "category": "ひとり親"
+   }
+  },
+  {
+   "id": "F13",
+   "name": "小林",
+   "children": [
+    {
+     "grade": 1,
+     "cls": "2"
+    },
+    {
+     "grade": 5,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [
+    "運転可"
+   ],
+   "ngWeekdays": [],
+   "ngDates": [],
+   "volunteer": [],
+   "history": 10.8
+  },
+  {
+   "id": "F14",
+   "name": "石田",
+   "children": [
+    {
+     "grade": 4,
+     "cls": "2"
+    },
+    {
+     "grade": 5,
+     "cls": "2"
+    },
+    {
+     "grade": 6,
+     "cls": "1"
+    }
+   ],
+   "tags": [
+    "役員"
+   ],
+   "skills": [
+    "運転可"
+   ],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2028-01-26",
+    "2028-02-25"
+   ],
+   "volunteer": [],
+   "history": 4.2
+  },
+  {
+   "id": "F15",
+   "name": "和田",
+   "children": [
+    {
+     "grade": 2,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [
+    "運転可"
+   ],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-09-02",
+    "2028-01-14",
+    "2028-02-16"
+   ],
+   "volunteer": [
+    "bazaar"
+   ],
+   "history": 4.8
+  },
+  {
+   "id": "F16",
+   "name": "水野",
+   "children": [
+    {
+     "grade": 4,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2028-01-29"
+   ],
+   "volunteer": [],
+   "history": 7
+  },
+  {
+   "id": "F17",
+   "name": "平野",
+   "children": [
+    {
+     "grade": 2,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [
+    1,
+    4
+   ],
+   "ngDates": [
+    "2027-10-09"
+   ],
+   "volunteer": [],
+   "history": 8.6
+  },
+  {
+   "id": "F18",
+   "name": "三浦",
+   "children": [
+    {
+     "grade": 4,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [
+    2
+   ],
+   "ngDates": [
+    "2027-09-28"
+   ],
+   "volunteer": [],
+   "history": 10.2,
+   "exempt": {
+    "category": "乳幼児"
+   }
+  },
+  {
+   "id": "F19",
+   "name": "大野",
+   "children": [
+    {
+     "grade": 1,
+     "cls": "1"
+    },
+    {
+     "grade": 2,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [],
+   "ngDates": [],
+   "volunteer": [],
+   "history": 7.1
+  },
+  {
+   "id": "F20",
+   "name": "杉山",
+   "children": [
+    {
+     "grade": 1,
+     "cls": "2"
+    },
+    {
+     "grade": 4,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-08-17",
+    "2027-10-24"
+   ],
+   "volunteer": [],
+   "history": 5.8
+  },
+  {
+   "id": "F21",
+   "name": "村上",
+   "children": [
+    {
+     "grade": 1,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [
+    1
+   ],
+   "ngDates": [
+    "2027-07-31"
+   ],
+   "volunteer": []
+  },
+  {
+   "id": "F22",
+   "name": "武田",
+   "children": [
+    {
+     "grade": 2,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-07-05",
+    "2027-09-16",
+    "2028-01-04",
+    "2028-01-17"
+   ],
+   "volunteer": [],
+   "history": 4.2
+  },
+  {
+   "id": "F23",
+   "name": "関口",
+   "children": [
+    {
+     "grade": 3,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [
+    1
+   ],
+   "ngDates": [
+    "2028-01-01"
+   ],
+   "volunteer": [
+    "hata"
+   ],
+   "history": 12.4
+  },
+  {
+   "id": "F24",
+   "name": "森田",
+   "children": [
+    {
+     "grade": 4,
+     "cls": "2"
+    }
+   ],
+   "tags": [
+    "役員"
+   ],
+   "skills": [
+    "運転可"
+   ],
+   "ngWeekdays": [
+    4
+   ],
+   "ngDates": [
+    "2027-08-27"
+   ],
+   "volunteer": [],
+   "history": 9.9
+  },
+  {
+   "id": "F25",
+   "name": "松尾",
+   "children": [
+    {
+     "grade": 1,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-06-26",
+    "2027-08-04",
+    "2027-09-18"
+   ],
+   "volunteer": []
+  },
+  {
+   "id": "F26",
+   "name": "西田",
+   "children": [
+    {
+     "grade": 5,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [
+    "運転可"
+   ],
+   "ngWeekdays": [],
+   "ngDates": [],
+   "volunteer": [],
+   "history": 8.1
+  },
+  {
+   "id": "F27",
+   "name": "江口",
+   "children": [
+    {
+     "grade": 1,
+     "cls": "2"
+    },
+    {
+     "grade": 2,
+     "cls": "2"
+    },
+    {
+     "grade": 4,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [
+    "運転可"
+   ],
+   "ngWeekdays": [
+    1
+   ],
+   "ngDates": [
+    "2027-08-12",
+    "2028-02-25"
+   ],
+   "volunteer": [],
+   "history": 6
+  },
+  {
+   "id": "F28",
+   "name": "斉藤",
+   "children": [
+    {
+     "grade": 1,
+     "cls": "2"
+    },
+    {
+     "grade": 2,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [
+    "運転可"
+   ],
+   "ngWeekdays": [
+    2
+   ],
+   "ngDates": [
+    "2027-07-15",
+    "2027-12-02",
+    "2027-12-05"
+   ],
+   "volunteer": [],
+   "history": 6.8
+  },
+  {
+   "id": "F29",
+   "name": "久保",
+   "children": [
+    {
+     "grade": 5,
+     "cls": "1"
+    },
+    {
+     "grade": 6,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-07-24",
+    "2027-08-28",
+    "2027-12-16",
+    "2028-03-11"
+   ],
+   "volunteer": [],
+   "history": 8.4
+  },
+  {
+   "id": "F30",
+   "name": "吉川",
+   "children": [
+    {
+     "grade": 2,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-10-14",
+    "2027-11-03"
+   ],
+   "volunteer": [],
+   "history": 11.7,
+   "exempt": {
+    "category": "介護",
+    "from": "2027-09-01",
+    "to": "2027-12-31"
+   }
+  },
+  {
+   "id": "F31",
+   "name": "横山",
+   "children": [
+    {
+     "grade": 5,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [
+    "運転可"
+   ],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-05-18",
+    "2027-07-01",
+    "2027-09-25",
+    "2028-03-05"
+   ],
+   "volunteer": [],
+   "history": 9
+  },
+  {
+   "id": "F32",
+   "name": "本田",
+   "children": [
+    {
+     "grade": 1,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [
+    "運転可"
+   ],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-04-13",
+    "2027-07-07",
+    "2027-07-16",
+    "2028-01-28"
+   ],
+   "volunteer": []
+  },
+  {
+   "id": "F33",
+   "name": "坂本",
+   "children": [
+    {
+     "grade": 1,
+     "cls": "1"
+    },
+    {
+     "grade": 2,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-07-01",
+    "2027-08-25",
+    "2027-09-16"
+   ],
+   "volunteer": [],
+   "history": 7.8
+  },
+  {
+   "id": "F34",
+   "name": "柴田",
+   "children": [
+    {
+     "grade": 3,
+     "cls": "2"
+    }
+   ],
+   "tags": [
+    "役員"
+   ],
+   "skills": [],
+   "ngWeekdays": [],
+   "ngDates": [],
+   "volunteer": [
+    "hata"
+   ],
+   "history": 8.7
+  },
+  {
+   "id": "F35",
+   "name": "近藤",
+   "children": [
+    {
+     "grade": 1,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [],
+   "ngDates": [],
+   "volunteer": []
+  },
+  {
+   "id": "F36",
+   "name": "野村",
+   "children": [
+    {
+     "grade": 5,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [
+    "運転可"
+   ],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-12-31"
+   ],
+   "volunteer": [],
+   "history": 6.4
+  },
+  {
+   "id": "F37",
+   "name": "福田",
+   "children": [
+    {
+     "grade": 4,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-04-22",
+    "2027-09-26",
+    "2027-10-25"
+   ],
+   "volunteer": [],
+   "history": 4.6
+  },
+  {
+   "id": "F38",
+   "name": "加藤",
+   "children": [
+    {
+     "grade": 1,
+     "cls": "2"
+    },
+    {
+     "grade": 3,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [
+    "運転可"
+   ],
+   "ngWeekdays": [
+    4
+   ],
+   "ngDates": [
+    "2027-04-13",
+    "2027-08-23",
+    "2027-10-31"
+   ],
+   "volunteer": [],
+   "history": 12.8
+  },
+  {
+   "id": "F39",
+   "name": "佐々木",
+   "children": [
+    {
+     "grade": 3,
+     "cls": "1"
+    },
+    {
+     "grade": 4,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-05-25"
+   ],
+   "volunteer": [
+    "bazaar"
+   ],
+   "history": 6.1
+  },
+  {
+   "id": "F40",
+   "name": "今井",
+   "children": [
+    {
+     "grade": 3,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [
+    "運転可"
+   ],
+   "ngWeekdays": [],
+   "ngDates": [],
+   "volunteer": [],
+   "history": 11.9
+  },
+  {
+   "id": "F41",
+   "name": "千葉",
+   "children": [
+    {
+     "grade": 3,
+     "cls": "2"
+    },
+    {
+     "grade": 5,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-08-07"
+   ],
+   "volunteer": [],
+   "history": 9.4
+  },
+  {
+   "id": "F42",
+   "name": "菊地",
+   "children": [
+    {
+     "grade": 1,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [
+    1
+   ],
+   "ngDates": [],
+   "volunteer": [],
+   "exempt": {
+    "category": "本人の事情",
+    "factor": 0
+   }
+  },
+  {
+   "id": "F43",
+   "name": "酒井",
+   "children": [
+    {
+     "grade": 4,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [
+    3,
+    4
+   ],
+   "ngDates": [
+    "2027-09-22"
+   ],
+   "volunteer": [],
+   "history": 5.5
+  },
+  {
+   "id": "F44",
+   "name": "片山",
+   "children": [
+    {
+     "grade": 6,
+     "cls": "2"
+    }
+   ],
+   "tags": [
+    "役員"
+   ],
+   "skills": [
+    "運転可"
+   ],
+   "ngWeekdays": [
+    2,
+    3
+   ],
+   "ngDates": [
+    "2027-08-14",
+    "2027-09-14",
+    "2027-10-16",
+    "2028-02-23"
+   ],
+   "volunteer": [],
+   "history": 5.4
+  },
+  {
+   "id": "F45",
+   "name": "岡本",
+   "children": [
+    {
+     "grade": 2,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [
+    4
+   ],
+   "ngDates": [
+    "2027-09-29"
+   ],
+   "volunteer": [],
+   "history": 4.4
+  },
+  {
+   "id": "F46",
+   "name": "山口",
+   "children": [
+    {
+     "grade": 2,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [
+    "運転可"
+   ],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-08-15",
+    "2028-01-24"
+   ],
+   "volunteer": [],
+   "history": 9.4
+  },
+  {
+   "id": "F47",
+   "name": "土屋",
+   "children": [
+    {
+     "grade": 3,
+     "cls": "1"
+    },
+    {
+     "grade": 5,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-12-25"
+   ],
+   "volunteer": [],
+   "history": 10
+  },
+  {
+   "id": "F48",
+   "name": "荒木",
+   "children": [
+    {
+     "grade": 1,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [
+    "運転可"
+   ],
+   "ngWeekdays": [
+    5
+   ],
+   "ngDates": [
+    "2027-04-25",
+    "2027-11-26"
+   ],
+   "volunteer": [],
+   "exempt": {
+    "category": "ひとり親"
+   }
+  },
+  {
+   "id": "F49",
+   "name": "遠藤",
+   "children": [
+    {
+     "grade": 3,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [
+    "運転可"
+   ],
+   "ngWeekdays": [],
+   "ngDates": [],
+   "volunteer": [],
+   "history": 9.9
+  },
+  {
+   "id": "F50",
+   "name": "原田",
+   "children": [
+    {
+     "grade": 4,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-08-09",
+    "2027-08-21",
+    "2027-09-10"
+   ],
+   "volunteer": [],
+   "history": 7.8
+  },
+  {
+   "id": "F51",
+   "name": "安田",
+   "children": [
+    {
+     "grade": 2,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [
+    2,
+    5
+   ],
+   "ngDates": [
+    "2027-07-13"
+   ],
+   "volunteer": [
+    "hata"
+   ],
+   "history": 10.9
+  },
+  {
+   "id": "F52",
+   "name": "川口",
+   "children": [
+    {
+     "grade": 3,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [
+    1
+   ],
+   "ngDates": [
+    "2027-05-31",
+    "2027-06-19"
+   ],
+   "volunteer": [],
+   "history": 11.3
+  },
+  {
+   "id": "F53",
+   "name": "谷口",
+   "children": [
+    {
+     "grade": 4,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [],
+   "ngDates": [],
+   "volunteer": [],
+   "history": 6.7
+  },
+  {
+   "id": "F54",
+   "name": "上野",
+   "children": [
+    {
+     "grade": 2,
+     "cls": "2"
+    },
+    {
+     "grade": 4,
+     "cls": "2"
+    },
+    {
+     "grade": 6,
+     "cls": "1"
+    }
+   ],
+   "tags": [
+    "役員"
+   ],
+   "skills": [],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-11-27",
+    "2027-12-04"
+   ],
+   "volunteer": [],
+   "history": 9.4
+  },
+  {
+   "id": "F55",
+   "name": "島田",
+   "children": [
+    {
+     "grade": 1,
+     "cls": "2"
+    },
+    {
+     "grade": 2,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [
+    "運転可"
+   ],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-11-20",
+    "2027-11-27",
+    "2028-01-29"
+   ],
+   "volunteer": [],
+   "history": 10.7
+  },
+  {
+   "id": "F56",
+   "name": "樋口",
+   "children": [
+    {
+     "grade": 3,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2028-03-10"
+   ],
+   "volunteer": [],
+   "history": 4.5
+  },
+  {
+   "id": "F57",
+   "name": "内田",
+   "children": [
+    {
+     "grade": 4,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [
+    "運転可"
+   ],
+   "ngWeekdays": [
+    2
+   ],
+   "ngDates": [],
+   "volunteer": [
+    "hata"
+   ],
+   "history": 8.5
+  },
+  {
+   "id": "F58",
+   "name": "北村",
+   "children": [
+    {
+     "grade": 2,
+     "cls": "1"
+    },
+    {
+     "grade": 3,
+     "cls": "2"
+    }
+   ],
+   "tags": [],
+   "skills": [
+    "運転可"
+   ],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-08-09",
+    "2028-02-07"
+   ],
+   "volunteer": [],
+   "history": 9.3
+  },
+  {
+   "id": "F59",
+   "name": "宮本",
+   "children": [
+    {
+     "grade": 5,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [
+    "運転可"
+   ],
+   "ngWeekdays": [
+    5
+   ],
+   "ngDates": [
+    "2027-07-02",
+    "2027-12-10",
+    "2027-12-25",
+    "2028-02-26"
+   ],
+   "volunteer": [],
+   "history": 10.6
+  },
+  {
+   "id": "F60",
+   "name": "堤",
+   "children": [
+    {
+     "grade": 6,
+     "cls": "1"
+    }
+   ],
+   "tags": [],
+   "skills": [],
+   "ngWeekdays": [],
+   "ngDates": [
+    "2027-04-13",
+    "2027-08-08",
+    "2027-08-09",
+    "2027-10-14"
+   ],
+   "volunteer": [],
+   "history": 12.5
+  }
+ ],
+ "dutyTypes": [
+  {
+   "id": "hata",
+   "name": "旗当番",
+   "burden": 1,
+   "slots": 2,
+   "start": "07:40",
+   "end": "08:10",
+   "place": "正門前の交差点"
+  },
+  {
+   "id": "shigen",
+   "name": "資源回収",
+   "burden": 1.5,
+   "slots": 3,
+   "start": "09:00",
+   "end": "11:00",
+   "place": "体育館裏"
+  },
+  {
+   "id": "undokai",
+   "name": "運動会の係",
+   "burden": 3,
+   "slots": 6,
+   "start": "08:00",
+   "end": "12:30",
+   "place": "校庭"
+  },
+  {
+   "id": "natsumatsuri",
+   "name": "子ども会 夏祭り",
+   "burden": 2,
+   "slots": 8,
+   "start": "17:00",
+   "end": "20:00",
+   "place": "公民館"
+  },
+  {
+   "id": "bazaar",
+   "name": "バザー",
+   "burden": 3,
+   "slots": 8,
+   "start": "09:00",
+   "end": "14:00",
+   "place": "体育館"
+  },
+  {
+   "id": "kuruma",
+   "name": "スポ少 遠征の車出し",
+   "burden": 2,
+   "slots": 3,
+   "start": "07:30",
+   "end": "16:00",
+   "place": "学校集合",
+   "skills": [
+    "運転可"
+   ]
+  },
+  {
+   "id": "sotsugyo",
+   "name": "卒業式の受付",
+   "burden": 1,
+   "slots": 4,
+   "start": "09:00",
+   "end": "10:00",
+   "place": "昇降口"
+  }
+ ],
+ "duties": [
+  {
+   "type": "hata",
+   "date": "2027-04-08",
+   "id": "d0001"
+  },
+  {
+   "type": "hata",
+   "date": "2027-04-09",
+   "id": "d0002"
+  },
+  {
+   "type": "hata",
+   "date": "2027-04-12",
+   "id": "d0003"
+  },
+  {
+   "type": "hata",
+   "date": "2027-04-13",
+   "id": "d0004"
+  },
+  {
+   "type": "hata",
+   "date": "2027-04-14",
+   "id": "d0005"
+  },
+  {
+   "type": "hata",
+   "date": "2027-04-15",
+   "id": "d0006"
+  },
+  {
+   "type": "hata",
+   "date": "2027-04-16",
+   "id": "d0007"
+  },
+  {
+   "type": "hata",
+   "date": "2027-04-19",
+   "id": "d0008"
+  },
+  {
+   "type": "hata",
+   "date": "2027-04-20",
+   "id": "d0009"
+  },
+  {
+   "type": "hata",
+   "date": "2027-04-21",
+   "id": "d0010"
+  },
+  {
+   "type": "hata",
+   "date": "2027-04-22",
+   "id": "d0011"
+  },
+  {
+   "type": "hata",
+   "date": "2027-04-23",
+   "id": "d0012"
+  },
+  {
+   "type": "hata",
+   "date": "2027-04-26",
+   "id": "d0013"
+  },
+  {
+   "type": "hata",
+   "date": "2027-04-27",
+   "id": "d0014"
+  },
+  {
+   "type": "hata",
+   "date": "2027-04-28",
+   "id": "d0015"
+  },
+  {
+   "type": "hata",
+   "date": "2027-04-30",
+   "id": "d0016"
+  },
+  {
+   "type": "hata",
+   "date": "2027-05-06",
+   "id": "d0017"
+  },
+  {
+   "type": "hata",
+   "date": "2027-05-07",
+   "id": "d0018"
+  },
+  {
+   "type": "hata",
+   "date": "2027-05-10",
+   "id": "d0019"
+  },
+  {
+   "type": "hata",
+   "date": "2027-05-11",
+   "id": "d0020"
+  },
+  {
+   "type": "hata",
+   "date": "2027-05-12",
+   "id": "d0021"
+  },
+  {
+   "type": "hata",
+   "date": "2027-05-13",
+   "id": "d0022"
+  },
+  {
+   "type": "hata",
+   "date": "2027-05-14",
+   "id": "d0023"
+  },
+  {
+   "type": "hata",
+   "date": "2027-05-17",
+   "id": "d0024"
+  },
+  {
+   "type": "hata",
+   "date": "2027-05-18",
+   "id": "d0025"
+  },
+  {
+   "type": "hata",
+   "date": "2027-05-19",
+   "id": "d0026"
+  },
+  {
+   "type": "hata",
+   "date": "2027-05-20",
+   "id": "d0027"
+  },
+  {
+   "type": "hata",
+   "date": "2027-05-21",
+   "id": "d0028"
+  },
+  {
+   "type": "hata",
+   "date": "2027-05-24",
+   "id": "d0029"
+  },
+  {
+   "type": "hata",
+   "date": "2027-05-25",
+   "id": "d0030"
+  },
+  {
+   "type": "hata",
+   "date": "2027-05-26",
+   "id": "d0031"
+  },
+  {
+   "type": "hata",
+   "date": "2027-05-27",
+   "id": "d0032"
+  },
+  {
+   "type": "hata",
+   "date": "2027-05-28",
+   "id": "d0033"
+  },
+  {
+   "type": "hata",
+   "date": "2027-05-31",
+   "id": "d0034"
+  },
+  {
+   "type": "hata",
+   "date": "2027-06-01",
+   "id": "d0035"
+  },
+  {
+   "type": "hata",
+   "date": "2027-06-02",
+   "id": "d0036"
+  },
+  {
+   "type": "hata",
+   "date": "2027-06-03",
+   "id": "d0037"
+  },
+  {
+   "type": "hata",
+   "date": "2027-06-04",
+   "id": "d0038"
+  },
+  {
+   "type": "hata",
+   "date": "2027-06-07",
+   "id": "d0039"
+  },
+  {
+   "type": "hata",
+   "date": "2027-06-08",
+   "id": "d0040"
+  },
+  {
+   "type": "hata",
+   "date": "2027-06-09",
+   "id": "d0041"
+  },
+  {
+   "type": "hata",
+   "date": "2027-06-10",
+   "id": "d0042"
+  },
+  {
+   "type": "hata",
+   "date": "2027-06-11",
+   "id": "d0043"
+  },
+  {
+   "type": "hata",
+   "date": "2027-06-14",
+   "id": "d0044"
+  },
+  {
+   "type": "hata",
+   "date": "2027-06-15",
+   "id": "d0045"
+  },
+  {
+   "type": "hata",
+   "date": "2027-06-16",
+   "id": "d0046"
+  },
+  {
+   "type": "hata",
+   "date": "2027-06-17",
+   "id": "d0047"
+  },
+  {
+   "type": "hata",
+   "date": "2027-06-18",
+   "id": "d0048"
+  },
+  {
+   "type": "hata",
+   "date": "2027-06-21",
+   "id": "d0049"
+  },
+  {
+   "type": "hata",
+   "date": "2027-06-22",
+   "id": "d0050"
+  },
+  {
+   "type": "hata",
+   "date": "2027-06-23",
+   "id": "d0051"
+  },
+  {
+   "type": "hata",
+   "date": "2027-06-24",
+   "id": "d0052"
+  },
+  {
+   "type": "hata",
+   "date": "2027-06-25",
+   "id": "d0053"
+  },
+  {
+   "type": "hata",
+   "date": "2027-06-28",
+   "id": "d0054"
+  },
+  {
+   "type": "hata",
+   "date": "2027-06-29",
+   "id": "d0055"
+  },
+  {
+   "type": "hata",
+   "date": "2027-06-30",
+   "id": "d0056"
+  },
+  {
+   "type": "hata",
+   "date": "2027-07-01",
+   "id": "d0057"
+  },
+  {
+   "type": "hata",
+   "date": "2027-07-02",
+   "id": "d0058"
+  },
+  {
+   "type": "hata",
+   "date": "2027-07-05",
+   "id": "d0059"
+  },
+  {
+   "type": "hata",
+   "date": "2027-07-06",
+   "id": "d0060"
+  },
+  {
+   "type": "hata",
+   "date": "2027-07-07",
+   "id": "d0061"
+  },
+  {
+   "type": "hata",
+   "date": "2027-07-08",
+   "id": "d0062"
+  },
+  {
+   "type": "hata",
+   "date": "2027-07-09",
+   "id": "d0063"
+  },
+  {
+   "type": "hata",
+   "date": "2027-07-12",
+   "id": "d0064"
+  },
+  {
+   "type": "hata",
+   "date": "2027-07-13",
+   "id": "d0065"
+  },
+  {
+   "type": "hata",
+   "date": "2027-07-14",
+   "id": "d0066"
+  },
+  {
+   "type": "hata",
+   "date": "2027-07-15",
+   "id": "d0067"
+  },
+  {
+   "type": "hata",
+   "date": "2027-07-16",
+   "id": "d0068"
+  },
+  {
+   "type": "hata",
+   "date": "2027-07-20",
+   "id": "d0069"
+  },
+  {
+   "type": "hata",
+   "date": "2027-09-01",
+   "id": "d0070"
+  },
+  {
+   "type": "hata",
+   "date": "2027-09-02",
+   "id": "d0071"
+  },
+  {
+   "type": "hata",
+   "date": "2027-09-03",
+   "id": "d0072"
+  },
+  {
+   "type": "hata",
+   "date": "2027-09-06",
+   "id": "d0073"
+  },
+  {
+   "type": "hata",
+   "date": "2027-09-07",
+   "id": "d0074"
+  },
+  {
+   "type": "hata",
+   "date": "2027-09-08",
+   "id": "d0075"
+  },
+  {
+   "type": "hata",
+   "date": "2027-09-09",
+   "id": "d0076"
+  },
+  {
+   "type": "hata",
+   "date": "2027-09-10",
+   "id": "d0077"
+  },
+  {
+   "type": "hata",
+   "date": "2027-09-13",
+   "id": "d0078"
+  },
+  {
+   "type": "hata",
+   "date": "2027-09-14",
+   "id": "d0079"
+  },
+  {
+   "type": "hata",
+   "date": "2027-09-15",
+   "id": "d0080"
+  },
+  {
+   "type": "hata",
+   "date": "2027-09-16",
+   "id": "d0081"
+  },
+  {
+   "type": "hata",
+   "date": "2027-09-17",
+   "id": "d0082"
+  },
+  {
+   "type": "hata",
+   "date": "2027-09-21",
+   "id": "d0083"
+  },
+  {
+   "type": "hata",
+   "date": "2027-09-22",
+   "id": "d0084"
+  },
+  {
+   "type": "hata",
+   "date": "2027-09-24",
+   "id": "d0085"
+  },
+  {
+   "type": "hata",
+   "date": "2027-09-27",
+   "id": "d0086"
+  },
+  {
+   "type": "hata",
+   "date": "2027-09-28",
+   "id": "d0087"
+  },
+  {
+   "type": "hata",
+   "date": "2027-09-29",
+   "id": "d0088"
+  },
+  {
+   "type": "hata",
+   "date": "2027-09-30",
+   "id": "d0089"
+  },
+  {
+   "type": "hata",
+   "date": "2027-10-01",
+   "id": "d0090"
+  },
+  {
+   "type": "hata",
+   "date": "2027-10-04",
+   "id": "d0091"
+  },
+  {
+   "type": "hata",
+   "date": "2027-10-05",
+   "id": "d0092"
+  },
+  {
+   "type": "hata",
+   "date": "2027-10-06",
+   "id": "d0093"
+  },
+  {
+   "type": "hata",
+   "date": "2027-10-07",
+   "id": "d0094"
+  },
+  {
+   "type": "hata",
+   "date": "2027-10-08",
+   "id": "d0095"
+  },
+  {
+   "type": "hata",
+   "date": "2027-10-12",
+   "id": "d0096"
+  },
+  {
+   "type": "hata",
+   "date": "2027-10-13",
+   "id": "d0097"
+  },
+  {
+   "type": "hata",
+   "date": "2027-10-14",
+   "id": "d0098"
+  },
+  {
+   "type": "hata",
+   "date": "2027-10-15",
+   "id": "d0099"
+  },
+  {
+   "type": "hata",
+   "date": "2027-10-18",
+   "id": "d0100"
+  },
+  {
+   "type": "hata",
+   "date": "2027-10-19",
+   "id": "d0101"
+  },
+  {
+   "type": "hata",
+   "date": "2027-10-20",
+   "id": "d0102"
+  },
+  {
+   "type": "hata",
+   "date": "2027-10-21",
+   "id": "d0103"
+  },
+  {
+   "type": "hata",
+   "date": "2027-10-22",
+   "id": "d0104"
+  },
+  {
+   "type": "hata",
+   "date": "2027-10-25",
+   "id": "d0105"
+  },
+  {
+   "type": "hata",
+   "date": "2027-10-26",
+   "id": "d0106"
+  },
+  {
+   "type": "hata",
+   "date": "2027-10-27",
+   "id": "d0107"
+  },
+  {
+   "type": "hata",
+   "date": "2027-10-28",
+   "id": "d0108"
+  },
+  {
+   "type": "hata",
+   "date": "2027-10-29",
+   "id": "d0109"
+  },
+  {
+   "type": "hata",
+   "date": "2027-11-01",
+   "id": "d0110"
+  },
+  {
+   "type": "hata",
+   "date": "2027-11-02",
+   "id": "d0111"
+  },
+  {
+   "type": "hata",
+   "date": "2027-11-04",
+   "id": "d0112"
+  },
+  {
+   "type": "hata",
+   "date": "2027-11-05",
+   "id": "d0113"
+  },
+  {
+   "type": "hata",
+   "date": "2027-11-08",
+   "id": "d0114"
+  },
+  {
+   "type": "hata",
+   "date": "2027-11-09",
+   "id": "d0115"
+  },
+  {
+   "type": "hata",
+   "date": "2027-11-10",
+   "id": "d0116"
+  },
+  {
+   "type": "hata",
+   "date": "2027-11-11",
+   "id": "d0117"
+  },
+  {
+   "type": "hata",
+   "date": "2027-11-12",
+   "id": "d0118"
+  },
+  {
+   "type": "hata",
+   "date": "2027-11-15",
+   "id": "d0119"
+  },
+  {
+   "type": "hata",
+   "date": "2027-11-16",
+   "id": "d0120"
+  },
+  {
+   "type": "hata",
+   "date": "2027-11-17",
+   "id": "d0121"
+  },
+  {
+   "type": "hata",
+   "date": "2027-11-18",
+   "id": "d0122"
+  },
+  {
+   "type": "hata",
+   "date": "2027-11-19",
+   "id": "d0123"
+  },
+  {
+   "type": "hata",
+   "date": "2027-11-22",
+   "id": "d0124"
+  },
+  {
+   "type": "hata",
+   "date": "2027-11-24",
+   "id": "d0125"
+  },
+  {
+   "type": "hata",
+   "date": "2027-11-25",
+   "id": "d0126"
+  },
+  {
+   "type": "hata",
+   "date": "2027-11-26",
+   "id": "d0127"
+  },
+  {
+   "type": "hata",
+   "date": "2027-11-29",
+   "id": "d0128"
+  },
+  {
+   "type": "hata",
+   "date": "2027-11-30",
+   "id": "d0129"
+  },
+  {
+   "type": "hata",
+   "date": "2027-12-01",
+   "id": "d0130"
+  },
+  {
+   "type": "hata",
+   "date": "2027-12-02",
+   "id": "d0131"
+  },
+  {
+   "type": "hata",
+   "date": "2027-12-03",
+   "id": "d0132"
+  },
+  {
+   "type": "hata",
+   "date": "2027-12-06",
+   "id": "d0133"
+  },
+  {
+   "type": "hata",
+   "date": "2027-12-07",
+   "id": "d0134"
+  },
+  {
+   "type": "hata",
+   "date": "2027-12-08",
+   "id": "d0135"
+  },
+  {
+   "type": "hata",
+   "date": "2027-12-09",
+   "id": "d0136"
+  },
+  {
+   "type": "hata",
+   "date": "2027-12-10",
+   "id": "d0137"
+  },
+  {
+   "type": "hata",
+   "date": "2027-12-13",
+   "id": "d0138"
+  },
+  {
+   "type": "hata",
+   "date": "2027-12-14",
+   "id": "d0139"
+  },
+  {
+   "type": "hata",
+   "date": "2027-12-15",
+   "id": "d0140"
+  },
+  {
+   "type": "hata",
+   "date": "2027-12-16",
+   "id": "d0141"
+  },
+  {
+   "type": "hata",
+   "date": "2027-12-17",
+   "id": "d0142"
+  },
+  {
+   "type": "hata",
+   "date": "2027-12-20",
+   "id": "d0143"
+  },
+  {
+   "type": "hata",
+   "date": "2027-12-21",
+   "id": "d0144"
+  },
+  {
+   "type": "hata",
+   "date": "2027-12-22",
+   "id": "d0145"
+  },
+  {
+   "type": "hata",
+   "date": "2027-12-23",
+   "id": "d0146"
+  },
+  {
+   "type": "hata",
+   "date": "2027-12-24",
+   "id": "d0147"
+  },
+  {
+   "type": "hata",
+   "date": "2028-01-11",
+   "id": "d0148"
+  },
+  {
+   "type": "hata",
+   "date": "2028-01-12",
+   "id": "d0149"
+  },
+  {
+   "type": "hata",
+   "date": "2028-01-13",
+   "id": "d0150"
+  },
+  {
+   "type": "hata",
+   "date": "2028-01-14",
+   "id": "d0151"
+  },
+  {
+   "type": "hata",
+   "date": "2028-01-17",
+   "id": "d0152"
+  },
+  {
+   "type": "hata",
+   "date": "2028-01-18",
+   "id": "d0153"
+  },
+  {
+   "type": "hata",
+   "date": "2028-01-19",
+   "id": "d0154"
+  },
+  {
+   "type": "hata",
+   "date": "2028-01-20",
+   "id": "d0155"
+  },
+  {
+   "type": "hata",
+   "date": "2028-01-21",
+   "id": "d0156"
+  },
+  {
+   "type": "hata",
+   "date": "2028-01-24",
+   "id": "d0157"
+  },
+  {
+   "type": "hata",
+   "date": "2028-01-25",
+   "id": "d0158"
+  },
+  {
+   "type": "hata",
+   "date": "2028-01-26",
+   "id": "d0159"
+  },
+  {
+   "type": "hata",
+   "date": "2028-01-27",
+   "id": "d0160"
+  },
+  {
+   "type": "hata",
+   "date": "2028-01-28",
+   "id": "d0161"
+  },
+  {
+   "type": "hata",
+   "date": "2028-01-31",
+   "id": "d0162"
+  },
+  {
+   "type": "hata",
+   "date": "2028-02-01",
+   "id": "d0163"
+  },
+  {
+   "type": "hata",
+   "date": "2028-02-02",
+   "id": "d0164"
+  },
+  {
+   "type": "hata",
+   "date": "2028-02-03",
+   "id": "d0165"
+  },
+  {
+   "type": "hata",
+   "date": "2028-02-04",
+   "id": "d0166"
+  },
+  {
+   "type": "hata",
+   "date": "2028-02-07",
+   "id": "d0167"
+  },
+  {
+   "type": "hata",
+   "date": "2028-02-08",
+   "id": "d0168"
+  },
+  {
+   "type": "hata",
+   "date": "2028-02-09",
+   "id": "d0169"
+  },
+  {
+   "type": "hata",
+   "date": "2028-02-10",
+   "id": "d0170"
+  },
+  {
+   "type": "hata",
+   "date": "2028-02-14",
+   "id": "d0171"
+  },
+  {
+   "type": "hata",
+   "date": "2028-02-15",
+   "id": "d0172"
+  },
+  {
+   "type": "hata",
+   "date": "2028-02-16",
+   "id": "d0173"
+  },
+  {
+   "type": "hata",
+   "date": "2028-02-17",
+   "id": "d0174"
+  },
+  {
+   "type": "hata",
+   "date": "2028-02-18",
+   "id": "d0175"
+  },
+  {
+   "type": "hata",
+   "date": "2028-02-21",
+   "id": "d0176"
+  },
+  {
+   "type": "hata",
+   "date": "2028-02-22",
+   "id": "d0177"
+  },
+  {
+   "type": "hata",
+   "date": "2028-02-24",
+   "id": "d0178"
+  },
+  {
+   "type": "hata",
+   "date": "2028-02-25",
+   "id": "d0179"
+  },
+  {
+   "type": "hata",
+   "date": "2028-02-28",
+   "id": "d0180"
+  },
+  {
+   "type": "hata",
+   "date": "2028-02-29",
+   "id": "d0181"
+  },
+  {
+   "type": "hata",
+   "date": "2028-03-01",
+   "id": "d0182"
+  },
+  {
+   "type": "hata",
+   "date": "2028-03-02",
+   "id": "d0183"
+  },
+  {
+   "type": "hata",
+   "date": "2028-03-03",
+   "id": "d0184"
+  },
+  {
+   "type": "hata",
+   "date": "2028-03-06",
+   "id": "d0185"
+  },
+  {
+   "type": "hata",
+   "date": "2028-03-07",
+   "id": "d0186"
+  },
+  {
+   "type": "hata",
+   "date": "2028-03-08",
+   "id": "d0187"
+  },
+  {
+   "type": "hata",
+   "date": "2028-03-09",
+   "id": "d0188"
+  },
+  {
+   "type": "hata",
+   "date": "2028-03-10",
+   "id": "d0189"
+  },
+  {
+   "type": "hata",
+   "date": "2028-03-13",
+   "id": "d0190"
+  },
+  {
+   "type": "hata",
+   "date": "2028-03-14",
+   "id": "d0191"
+  },
+  {
+   "type": "hata",
+   "date": "2028-03-15",
+   "id": "d0192"
+  },
+  {
+   "type": "hata",
+   "date": "2028-03-16",
+   "id": "d0193"
+  },
+  {
+   "type": "hata",
+   "date": "2028-03-17",
+   "id": "d0194"
+  },
+  {
+   "type": "shigen",
+   "date": "2027-04-10",
+   "id": "d0195"
+  },
+  {
+   "type": "shigen",
+   "date": "2027-05-08",
+   "id": "d0196"
+  },
+  {
+   "type": "shigen",
+   "date": "2027-06-12",
+   "id": "d0197"
+  },
+  {
+   "type": "shigen",
+   "date": "2027-07-10",
+   "id": "d0198"
+  },
+  {
+   "type": "shigen",
+   "date": "2027-09-11",
+   "id": "d0199"
+  },
+  {
+   "type": "shigen",
+   "date": "2027-10-09",
+   "id": "d0200"
+  },
+  {
+   "type": "shigen",
+   "date": "2027-11-13",
+   "id": "d0201"
+  },
+  {
+   "type": "shigen",
+   "date": "2027-12-11",
+   "id": "d0202"
+  },
+  {
+   "type": "shigen",
+   "date": "2028-01-08",
+   "id": "d0203"
+  },
+  {
+   "type": "shigen",
+   "date": "2028-02-12",
+   "id": "d0204"
+  },
+  {
+   "type": "shigen",
+   "date": "2028-03-11",
+   "id": "d0205"
+  },
+  {
+   "type": "undokai",
+   "date": "2027-05-29",
+   "id": "d0206"
+  },
+  {
+   "type": "natsumatsuri",
+   "date": "2027-07-24",
+   "id": "d0207"
+  },
+  {
+   "type": "bazaar",
+   "date": "2027-11-13",
+   "id": "d0208"
+  },
+  {
+   "type": "sotsugyo",
+   "date": "2028-03-17",
+   "id": "d0209"
+  },
+  {
+   "type": "kuruma",
+   "date": "2027-05-16",
+   "id": "d0210"
+  },
+  {
+   "type": "kuruma",
+   "date": "2027-06-20",
+   "id": "d0211"
+  },
+  {
+   "type": "kuruma",
+   "date": "2027-09-26",
+   "id": "d0212"
+  },
+  {
+   "type": "kuruma",
+   "date": "2027-10-24",
+   "id": "d0213"
+  },
+  {
+   "type": "kuruma",
+   "date": "2027-11-28",
+   "id": "d0214"
+  },
+  {
+   "type": "kuruma",
+   "date": "2028-02-20",
+   "id": "d0215"
+  }
+ ],
+ "rules": [
+  {
+   "id": "low-grade-hata",
+   "type": "prefer",
+   "who": {
+    "bands": [
+     "低学年"
+    ]
+   },
+   "duty": {
+    "types": [
+     "hata"
+    ],
+    "weekdays": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "time": "morning"
+   },
+   "level": "soft",
+   "weight": 1,
+   "text": "低学年の親は平日朝の旗当番を優先"
+  },
+  {
+   "id": "first-grade-april",
+   "type": "avoid",
+   "who": {
+    "grades": [
+     1
+    ]
+   },
+   "duty": {
+    "types": [
+     "hata"
+    ],
+    "months": [
+     4
+    ]
+   },
+   "level": "hard",
+   "text": "1年生の親は4月の旗当番なし"
+  },
+  {
+   "id": "officers-undokai",
+   "type": "avoid",
+   "who": {
+    "tags": [
+     "役員"
+    ]
+   },
+   "duty": {
+    "types": [
+     "undokai"
+    ]
+   },
+   "level": "hard",
+   "text": "役員は運動会の係を免除（本部の仕事があるため）"
+  },
+  {
+   "id": "one-big-event",
+   "type": "max_count",
+   "who": {
+    "all": true
+   },
+   "duty": {
+    "types": [
+     "natsumatsuri",
+     "bazaar",
+     "undokai"
+    ]
+   },
+   "max": 1,
+   "per": "year",
+   "level": "soft",
+   "weight": 3,
+   "text": "夏祭り・バザー・運動会は、なるべく1家庭1つまで"
+  },
+  {
+   "id": "pair-apart",
+   "type": "pair",
+   "families": [
+    "前田",
+    "橋本"
+   ],
+   "mode": "apart",
+   "level": "hard",
+   "text": "前田さんと橋本さんは同じ日にしない（下の子を預け合っているため）"
+  },
+  {
+   "id": "gap-7",
+   "type": "min_gap_days",
+   "days": 7,
+   "level": "hard",
+   "text": "同じ家庭は1週間以上あける"
+  },
+  {
+   "id": "hata-max-2-month",
+   "type": "max_count",
+   "who": {
+    "all": true
+   },
+   "duty": {
+    "types": [
+     "hata"
+    ]
+   },
+   "max": 2,
+   "per": "month",
+   "level": "hard",
+   "text": "旗当番は月2回までにしてほしい"
+  },
+  {
+   "id": "sotsugyo-grade6-only",
+   "type": "avoid",
+   "who": {
+    "not": {
+     "grades": [
+      6
+     ]
+    }
+   },
+   "duty": {
+    "types": [
+     "sotsugyo"
+    ]
+   },
+   "level": "hard",
+   "text": "卒業式の受付は6年生の親にやってもらうもの"
+  },
+  {
+   "id": "officers-natsumatsuri-soft",
+   "type": "avoid",
+   "who": {
+    "tags": [
+     "役員"
+    ]
+   },
+   "duty": {
+    "types": [
+     "natsumatsuri"
+    ]
+   },
+   "level": "soft",
+   "weight": 1,
+   "text": "役員の人は夏祭りもなるべく避けたい"
+  },
+  {
+   "id": "single-parent-exempt",
+   "type": "load_factor",
+   "who": {
+    "exempt": [
+     "ひとり親"
+    ]
+   },
+   "factor": 0,
+   "level": "hard",
+   "text": "ひとり親の家庭は当番を免除"
+  },
+  {
+   "id": "ishida-ueno-apart",
+   "type": "pair",
+   "families": [
+    "石田",
+    "上野"
+   ],
+   "mode": "apart",
+   "level": "hard",
+   "text": "石田さんと上野さんは別の日にして"
+  },
+  {
+   "id": "aoki-no-wed",
+   "type": "avoid",
+   "who": {
+    "families": [
+     "青木"
+    ]
+   },
+   "duty": {
+    "weekdays": [
+     3
+    ]
+   },
+   "level": "hard",
+   "text": "青木さんは水曜は無理"
+  },
+  {
+   "id": "shigen-upper-exempt",
+   "type": "avoid",
+   "who": {
+    "bands": [
+     "高学年"
+    ]
+   },
+   "duty": {
+    "types": [
+     "shigen"
+    ]
+   },
+   "level": "hard",
+   "text": "毎月第2土曜の資源回収は、高学年の親は免除で"
+  }
+ ]
+}

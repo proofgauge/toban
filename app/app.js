@@ -338,8 +338,8 @@ ${renderHolidays()}
     const v = R.validateRules(merged, state.project);
     const mine = (x) => x.index >= (state.project.rules || []).length;
     const errs = v.errors.filter(mine), warns = v.warnings.filter(mine);
-    state.pending = errs.length ? null : rules;
-    state.pendingHtml = (errs.length ? '<div class="warnbox">' + errs.map((e) => esc('ルール' + (e.index - state.project.rules.length + 1) + (e.id ? '（' + e.id + '）' : '') + ': ' + e.message)).join('<br>') + '<br>→ Grok Bot にこのエラー文を返して直してもらってください。</div>' : '<div class="note">' + rules.length + '件とも検査に通りました。<br>' + rules.map((r) => '・' + esc(r.text)).join('<br>') + '</div>') +
+    state.pending = errs.length || !rules.length ? null : rules;
+    state.pendingHtml = (errs.length ? '<div class="warnbox">' + errs.map((e) => esc('ルール' + (e.index - state.project.rules.length + 1) + (e.id ? '（' + e.id + '）' : '') + ': ' + e.message)).join('<br>') + '<br>→ Grok Bot にこのエラー文を返して直してもらってください。</div>' : (rules.length ? '<div class="note">' + rules.length + '件とも検査に通りました。<br>' : '<div class="note">ルールは作られませんでした。下の質問に答えて、もう一度 Grok Bot に聞いてください。<br>') + rules.map((r) => '・' + esc(r.text)).join('<br>') + '</div>') +
       (warns.length ? '<p class="mute small">' + warns.map((w) => esc(w.message)).join('<br>') + '</p>' : '') +
       ((data.questions || []).length ? '<p class="small"><b>Grok Bot からの質問:</b><br>' + data.questions.map(esc).join('<br>') + '</p>' : '');
   }

@@ -1,0 +1,20 @@
+{
+ "rules": [
+  {
+   "id": "low-grade-hata-hard",
+   "type": "prefer",
+   "who": {
+    "bands": [
+     "低学年"
+    ]
+   },
+   "duty": {
+    "types": [
+     "hata"
+    ]
+   },
+   "level": "hard",
+   "text": "低学年の親は旗当番を必ず優先"
+  }
+ ]
+}

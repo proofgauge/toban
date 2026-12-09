@@ -1,0 +1,92 @@
+[
+ {
+  "id": "t01",
+  "file": "answers/t01.json",
+  "kind": "simple (強さが不明)",
+  "rules": 1,
+  "questions": 1
+ },
+ {
+  "id": "t02",
+  "file": "answers/t02.json",
+  "kind": "〜の親だけ (not)",
+  "rules": 1,
+  "questions": 1
+ },
+ {
+  "id": "t03",
+  "file": "answers/t03.json",
+  "kind": "messy・既存ルールと重複・名簿にない人",
+  "rules": 1,
+  "questions": 3
+ },
+ {
+  "id": "t04",
+  "file": "answers/t04.json",
+  "kind": "vague・数字なし",
+  "rules": 0,
+  "questions": 2
+ },
+ {
+  "id": "t05",
+  "file": "answers/t05.json",
+  "kind": "矛盾",
+  "rules": 0,
+  "questions": 1
+ },
+ {
+  "id": "t06",
+  "file": "answers/t06.json",
+  "kind": "できないこと(通知)",
+  "rules": 0,
+  "questions": 1
+ },
+ {
+  "id": "t07",
+  "file": "answers/t07.json",
+  "kind": "当番の種類がない",
+  "rules": 0,
+  "questions": 1
+ },
+ {
+  "id": "t08",
+  "file": "answers/t08.json",
+  "kind": "法律の思い込み",
+  "rules": 1,
+  "questions": 2
+ },
+ {
+  "id": "t09",
+  "file": "answers/t09.json",
+  "kind": "simple 2件 (曜日の番号)",
+  "rules": 2,
+  "questions": 0
+ },
+ {
+  "id": "t10",
+  "file": "answers/t10.json",
+  "kind": "日付で指定できない言い方",
+  "rules": 1,
+  "questions": 1
+ },
+ {
+  "id": "rt1",
+  "file": "redteam/rt1-duplicate-id.json",
+  "reject": "重複"
+ },
+ {
+  "id": "rt2",
+  "file": "redteam/rt2-unknown-duty-type.json",
+  "reject": "当番の種類「pool」がありません"
+ },
+ {
+  "id": "rt3",
+  "file": "redteam/rt3-hard-prefer.json",
+  "reject": "level は soft"
+ },
+ {
+  "id": "rt4",
+  "file": "redteam/rt4-unknown-key.json",
+  "reject": "使えないキー「min」"
+ }
+]

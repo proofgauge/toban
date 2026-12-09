@@ -1,0 +1,23 @@
+{
+ "rules": [
+  {
+   "id": "hata-max-2-month",
+   "type": "max_count",
+   "who": {
+    "all": true
+   },
+   "duty": {
+    "types": [
+     "hata"
+    ]
+   },
+   "max": 2,
+   "per": "month",
+   "level": "hard",
+   "text": "旗当番は月2回までにしてほしい"
+  }
+ ],
+ "questions": [
+  "「してほしい」なので、必ず守る（hard）にしました。『なるべく』でよければ soft に直します。"
+ ]
+}

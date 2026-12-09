@@ -1,0 +1,32 @@
+{
+ "rules": [
+  {
+   "id": "ishida-ueno-apart",
+   "type": "pair",
+   "families": [
+    "石田",
+    "上野"
+   ],
+   "mode": "apart",
+   "level": "hard",
+   "text": "石田さんと上野さんは別の日にして"
+  },
+  {
+   "id": "aoki-no-wed",
+   "type": "avoid",
+   "who": {
+    "families": [
+     "青木"
+    ]
+   },
+   "duty": {
+    "weekdays": [
+     3
+    ]
+   },
+   "level": "hard",
+   "text": "青木さんは水曜は無理"
+  }
+ ],
+ "questions": []
+}
