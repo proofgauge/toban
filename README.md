@@ -3,12 +3,12 @@
 **PTA・子ども会・スポ少の当番表を、ブラウザの中だけで公平に作るツール。** 名簿はどこにも送られません。
 
 旗当番・資源回収・行事の係・車出しなどを、家庭ごとの事情（NG曜日・NG日、免除・軽減、きょうだい、前年度にやった分）を考えて割り当て、
-**「なぜこの家庭がこの回数なのか」の説明**を付けて、印刷・Excel・CSV・家庭ごとのカレンダー（iCal）で配れます。
+**「なぜこの家庭がこの回数なのか」の説明**は係の控えに残せます。配布用の表は全体・家庭別を選んで印刷、Excel、CSVで出力できます。家庭ごとのカレンダー（iCal）にも対応しています。
 
 <p>
 <img src="docs/screenshots/01-phone-fairness.png" width="240" alt="結果画面（素朴な輪番との公平さの比較）">
 <img src="docs/screenshots/03-phone-edit-sheet.png" width="240" alt="1枠だけ手で差し替える（必須の条件に反すると警告）">
-<img src="docs/screenshots/05-phone-family-ical.png" width="240" alt="家庭ごとの説明と、その家庭だけのカレンダー(.ics)ボタン">
+<img src="docs/screenshots/09-phone-delivery.png" width="240" alt="1家庭用の配布画面。日程の件数と出力範囲を確認できる">
 </p>
 
 ## 誰の、どんな困りごとか
@@ -24,9 +24,9 @@ toban は「公平に割り当てる」「理由を数字で説明する」「�
 
 サーバも、アカウントも、インストールもありません。**ダウンロードしたファイルを、自分のパソコンのブラウザで開くだけ**です（Windows・Mac、Chrome / Edge / Safari / Firefox。ネットがなくても動きます）。
 
-1. 配布zip（`toban-v0.2.1.zip`。作り方は下の「開発」）を展開します。
+1. 配布zip（`toban-v0.3.0.zip`。作り方は下の「開発」）を展開します。
 2. 中の **`toban.html` をダブルクリック**します（ブラウザで開きます。1ファイルに全部入っています）。
-3. **はじめに →「デモを開く」** で、架空の学校（60家庭・1年分）を試せます。
+3. **はじめに →「デモを開く」** で、架空の学校（60家庭・1年分）を試せます。「デモを閉じる」で元の表に戻ります。デモで試した編集や計算は自動保存されません。
 4. **家庭** に名簿を入れます（CSV読み込み可）。**当番** で種類と日程を作ります（「平日の毎朝」「毎月第2土曜」を一括作成、祝日・長期休みを除外）。
 5. **ルール** に決まりを足し、**作成・結果** で「当番表を作る」。印刷・Excel・CSV・カレンダー(.ics)で配ります。
 6. 作った表を1枠だけ直したいときは、結果の表の名前をタップします（下の「手で直す」）。
@@ -40,9 +40,23 @@ zipには、日本語の短い説明書「使い方.txt」、デモのデータ�
 - ブラウザのデータを消すと自動保存も消えます。**大事な内容は「保存」でファイルにしておいてください。**
 - 保存したJSONやExcel・.icsには名簿の情報が入っています。名簿と同じように扱ってください。
 
+### 当番表を配る前に
+
+「作成・結果」の **配布先** を確認し、下の表で日付、担当名、当番名、場所を確かめてください。印刷には表の名前も入ります。これらの欄に個別の事情を書かないでください。
+
+| 渡す相手 | 選択・操作 | 入る内容 |
+|---|---|---|
+| 1家庭 | 配布先でその家庭を選び、印刷・Excel・CSV・カレンダーから選ぶ | 選択した家庭の日程だけ。同じ枠のほかの担当名は省きます。 |
+| 全体 | 「全体の表」で印刷・Excel・CSV | 担当名と未定の枠を含む全日程。Excelは当番表1シートです。 |
+| 係の控え | 「係専用のファイル」を開き、説明つきExcel・家庭別CSVを選ぶ | 配布先の選択に関係なく、全家庭の負担、免除・軽減区分やルールに関する説明が入ります。 |
+
+配布用の表に家庭ごとの説明や公平さの集計は入りません。画面上では係向けの情報も確認できるので、**画面のスクリーンショットは配布しないでください**。印刷時はブラウザのヘッダー・フッターにPC上のファイル名やパスが入らないよう印刷プレビューを確認してください。
+
+未定の枠や必須条件の違反が残ると、配布ボタンを押したときに確認が出ます。「公平さ・違反の詳細を見る」で見直せます。個別ファイルの家庭名の前の番号は、配布先の家庭名の前に表示される名簿順の番号です。名字が同じ家庭は呼び名を区別してください。
+
 ### 手で直す（1枠だけの差し替え）
 
-結果の表の名前をタップ → 差し替える家庭を選ぶ（または別の枠と入れ替える）。**必須の条件（NG曜日・免除・必要なこと・最低間隔・ルール）に反する場合は、理由つきの警告を出して**、それでも直すかどうかを選べます。直すと、公平さの数字・家庭ごとの説明は**その場で**計算し直されます。直した内容も保存されます。
+配布先を「全体の表」にして、表の名前をタップ → 差し替える家庭を選ぶ（または別の枠と入れ替える）。**必須の条件（NG曜日・免除・必要なこと・最低間隔・ルール）に反する場合は、理由つきの警告を出して**、それでも直すかどうかを選べます。直すと、公平さの数字・家庭ごとの説明は**その場で**計算し直されます。直した内容も保存されます。
 
 ### 当番どうしの間隔（スライダー）
 
@@ -50,7 +64,9 @@ zipには、日本語の短い説明書「使い方.txt」、デモのデータ�
 
 ### カレンダー(.ics)
 
-結果の「家庭ごとの説明」の各家庭にある **「カレンダー(.ics)」ボタン**で、その家庭の当番だけのファイルが、すぐこのPCに保存されます（サーバを経由しません）。スマホのカレンダーに取り込めます。全家庭分はZIPでまとめて保存できます。
+結果の「家庭ごとの説明」の各家庭にある **「カレンダー(.ics)」ボタン**でも、その家庭の当番だけのファイルを保存できます。スマホのカレンダーに取り込めます。時刻は日本時間で、開始・終了ともに空なら終日、開始だけなら終了時刻なしになります。終了時刻には開始時刻より後の同日内の時刻を指定してください。当番の自由記述メモはカレンダーに含めません。予定の識別子には当番IDと家庭IDを使うので、個人情報をIDに含めないでください。
+
+「係専用のファイル」で担当のある全家庭分をZIPにまとめられます。ZIPを展開して、配布先とファイル名を確認し、各家庭にはその家庭のファイルだけを渡してください。
 
 ### 祝日データ
 
@@ -143,12 +159,17 @@ zipには、日本語の短い説明書「使い方.txt」、デモのデータ�
 ```sh
 npm test                 # ソルバー・ルール検証器・書き出し・祝日・手での直し・ビルドのテスト
 npm run build            # src/ と app/ から site/toban.html（1ファイル）を作る
-npm run release          # release/toban-v0.2.1.zip（toban.html + 使い方.txt + 例）を作る
+npm run release          # release/toban-v0.3.0.zip（toban.html + 使い方.txt + 例）を作る
 node scripts/e2e.mjs     # ヘッドレス Chrome で toban.html を file:// で開いて全工程を操作する確認
+node scripts/e2e.mjs --loopback  # file:// が禁止された管理端末で、同じ配布HTMLを127.0.0.1から検査
 node scripts/update-holidays.js   # 同梱の祝日データを内閣府から取り直す（配布版を作る人向け）
 node cli/toban.js solve examples/demo-school.json -o toban-out   # CLI（任意）
 node cli/toban.js validate-rules rules.json --project examples/demo-school.json
 ```
+
+ブラウザ試験はNode.js 22以上とChromeを使います。Chromiumを使う場合は環境変数 `CHROME` に実行ファイルを指定します。`--loopback` は試験中だけHTMLをローカル配信します。配布物そのものにはサーバーも外部通信も必要ありません。この試験では `file://` 固有の動作は確認できません。
+
+**CLIの出力先変更（v0.3.0）**　`solve` は出力先の直下に全体用の `当番表.xlsx` と `当番表.csv` を作ります。全員分の控えは `係用/` に、家庭別のカレンダーは `係用/ical/` に入ります。以前のファイルは消さないため、別の名簿や計算結果には新しい出力先を使ってください。フォルダごと配らないでください。当番表CSVと家庭別CSVでは、数式と解釈され得る文字列の先頭に `'` を付けます。名簿交換用のCSVは再読み込み用に入力を保持します。
 
 設計: [`docs/design.md`](docs/design.md)（なぜ手書きの局所探索か、目的関数、手順）
 
@@ -164,7 +185,7 @@ node cli/toban.js validate-rules rules.json --project examples/demo-school.json
 - **Distribution: download and run on your own PC.** One self-contained file, `toban.html` (all CSS/JS inlined), shipped in a small release zip with a short Japanese how-to. Double-click it: it works offline from `file://` on Windows and Mac, no install, no server, no account. State auto-saves to the browser's localStorage and can be exported/imported as a JSON file (backup, moving PCs). Japanese UI, phone-friendly. A Content-Security-Policy with `connect-src 'none'` makes the browser itself refuse network access; an end-to-end test verifies it. No fonts, scripts or images are loaded from anywhere.
 - Solver: greedy construction → ejection-chain repair → simulated annealing, hand-written in plain JS (~60 KB of source). It minimizes squared deviation of burden-weighted, entitlement-normalized cumulative load (with a configurable share of last year's load), penalizes clustered assignments, and honors hard constraints (unavailable weekdays/dates, exemption periods, required skills, minimum gap, hard rule limits) which an independent checker re-verifies. Why not CP-SAT: OR-Tools ships no browser build; we traded optimality proofs for a zero-dependency, offline, phone-friendly solver, and say so.
 - Explanations: every family gets a plain-Japanese account of its assignment (load, share and why, inherited history, gap to target, blocked days by reason, honored preferences, minimum spacing). Reports include weighted EF1 violations as a yardstick from the fair-division literature.
-- Exports: printable table, CSV, real `.xlsx` (hand-written OOXML+ZIP writer), per-family iCal with Asia/Tokyo timezone (one click per family, saved straight to the PC), all-families ZIP.
+- Exports: choose the whole schedule or one family for print, CSV and single-sheet Excel. The individual view omits co-assignees. Organizers can separately save the full explanatory workbook and a ZIP of per-family calendars. Only send each family its own calendar.
 - Manual single-slot edit: tap a name to replace/swap; hard rules are re-checked, violations are listed with reasons, fairness metrics update live. Spacing is an adjustable weight (default raised after the first version lost to a naive rotation on minimum gap).
 - Public holidays: the Cabinet Office `syukujitsu.csv` (2015–2027) is bundled; newer years can be imported (Shift_JIS handled) by dropping the CSV. **Auto-download is deliberately not done**: the Cabinet Office server sends no CORS header, so a page opened from `file://` cannot fetch it (verified), and allowing the request would weaken the `connect-src 'none'` guarantee that the roster never leaves the PC. Missing years produce a warning, never a guess.
 

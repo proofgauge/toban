@@ -21,22 +21,54 @@
     return rows.filter((r) => r.some((c) => c.trim() !== ''));
   }
 
-  /** 当番表の行（日付順） */
-  function scheduleRows(result) {
+  function familyAt(result, idx) {
+    if (!Number.isInteger(idx) || idx < 0 || idx >= result.model.fams.length) {
+      throw new RangeError('配布先の家庭を選び直してください');
+    }
+    return result.model.fams[idx];
+  }
+
+  /** 印刷・配布用の行。個別配布では同じ当番の別の家庭も、未定の枠も含めない。 */
+  function scheduleRows(result, famIdx = null) {
+    if (famIdx !== null) familyAt(result, famIdx);
     const m = result.model, by = m.duties.map(() => []);
-    result.slotFam.forEach((f, s) => { by[m.slots[s].d].push(f >= 0 ? m.fams[f].name : '（未定）'); });
-    return m.duties.map((d) => ({ duty: d, names: by[d.idx] }));
+    result.slotFam.forEach((f, s) => {
+      if (famIdx === null || f === famIdx) by[m.slots[s].d].push(f >= 0 ? m.fams[f].name : '（未定）');
+    });
+    return m.duties.filter((d) => by[d.idx].length).map((d) => ({ duty: d, names: by[d.idx] }));
   }
-  function scheduleCSV(result) {
-    const rows = [['日付', '曜日', '当番', '開始', '終了', '場所', '人数', '担当']];
-    scheduleRows(result).forEach(({ duty: d, names }) => rows.push([d.date, U.WD[U.weekday(d.date)], d.typeName, d.start, d.end, d.place, d.slots, names.join('・')]));
-    return toCSV(rows);
+
+  // 列を明示して、メモ・ルール・軽減理由が配布用ファイルに混ざらないようにする。
+  function scheduleSheet(result, famIdx = null) {
+    const head = ['日付', '曜日', '当番', '開始', '終了', '場所'];
+    const widths = [14, 6, 24, 9, 9, 24];
+    if (famIdx === null) { head.push('人数'); widths.push(7); }
+    head.push('担当'); widths.push(40);
+    const rows = [head];
+    for (const { duty: d, names } of scheduleRows(result, famIdx)) {
+      const row = [d.date, U.WD[U.weekday(d.date)], d.typeName, d.start, d.end, d.place];
+      if (famIdx === null) row.push(d.slots);
+      row.push(names.join('・'));
+      rows.push(row);
+    }
+    return { name: '当番表', rows, widths };
   }
-  function familyCSV(result, ex) {
+  // 表計算ソフトで数式に見える文字列は、CSVの先頭に ' を付ける。数値の負号はそのまま。
+  function reportCSV(rows) {
+    return toCSV(rows.map((row) => row.map((v) =>
+      typeof v === 'string' && /^[\s\x00-\x1f]*[=+\-@＝＋－＠]/.test(v) ? "'" + v : v)));
+  }
+  function scheduleCSV(result, famIdx = null) {
+    return reportCSV(scheduleSheet(result, famIdx).rows);
+  }
+  function familySheet(result, ex) {
     ex = ex || T.metrics.explain(result);
     const rows = [['id', '家庭', '回数', '負担', '持ち分', '前年度', '目標との差', '最短間隔(日)', '説明']];
     ex.forEach((e) => rows.push([e.id, e.name, e.r.slots.length, U.round(e.r.load), U.round(e.r.weight), U.round(e.r.fam.hist), U.round(e.r.diff), e.r.minGap === null ? '' : e.r.minGap, e.text]));
-    return toCSV(rows);
+    return { name: '家庭別と説明', rows, widths: [10, 14, 6, 6, 7, 7, 11, 14, 90] };
+  }
+  function familyCSV(result, ex) {
+    return reportCSV(familySheet(result, ex).rows);
   }
 
   // ---------- 家庭CSV（名簿）の入出力 ----------
@@ -71,7 +103,7 @@
   }
 
   // ---------- iCal ----------
-  function icsEscape(s) { return String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+  function icsEscape(s) { return String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r\n?|\n/g, '\\n'); }
   function fold(line) {
     // 75オクテットごとに折り返す（UTF-8の文字の途中では切らない）
     const out = []; let cur = '', bytes = 0;
@@ -85,7 +117,7 @@
   }
   function icsForFamily(result, famIdx, opts) {
     opts = opts || {};
-    const m = result.model, fam = m.fams[famIdx];
+    const m = result.model, fam = familyAt(result, famIdx);
     const stamp = opts.stamp || new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
     const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//proofgauge//toban//JA', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
       'X-WR-CALNAME:' + icsEscape('当番（' + fam.name + '）'),
@@ -93,20 +125,34 @@
     result.slotFam.forEach((f, s) => {
       if (f !== famIdx) return;
       const d = m.duties[m.slots[s].d], ymd = d.date.replace(/-/g, '');
-      L.push('BEGIN:VEVENT', 'UID:' + d.id + '-' + m.slots[s].k + '-' + fam.id + '@toban.invalid', 'DTSTAMP:' + stamp);
+      L.push('BEGIN:VEVENT', 'UID:' + icsEscape(d.id + '-' + m.slots[s].k + '-' + fam.id) + '@toban.invalid', 'DTSTAMP:' + stamp);
       if (d.start) {
         L.push('DTSTART;TZID=Asia/Tokyo:' + ymd + 'T' + d.start.replace(':', '') + '00');
-        L.push('DTEND;TZID=Asia/Tokyo:' + ymd + 'T' + (d.end || d.start).replace(':', '') + '00');
+        if (d.end) L.push('DTEND;TZID=Asia/Tokyo:' + ymd + 'T' + d.end.replace(':', '') + '00');
       } else {
         L.push('DTSTART;VALUE=DATE:' + ymd, 'DTEND;VALUE=DATE:' + U.isoOf(d.day + 1).replace(/-/g, ''));
       }
       L.push('SUMMARY:' + icsEscape(d.typeName));
       if (d.place) L.push('LOCATION:' + icsEscape(d.place));
-      if (d.note) L.push('DESCRIPTION:' + icsEscape(d.note));
+      // 自由記述のメモは係の控え。配布するカレンダーには載せない。
       L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEscape('明日は' + d.typeName), 'TRIGGER:-P1D', 'END:VALARM', 'END:VEVENT');
     });
     L.push('END:VCALENDAR');
     return L.map(fold).join('\r\n') + '\r\n';
+  }
+
+  /** 家庭名やIDに区切り文字があっても常に1ファイル。名簿上の連番で同名の家庭も区別する。 */
+  function familyFileStem(result, famIdx) {
+    const fam = familyAt(result, famIdx);
+    const label = Array.from(fam.name.normalize('NFC').replace(/[\\/:*?"<>|\x00-\x1f\x7f]/g, '_')).slice(0, 48).join('');
+    return String(famIdx + 1).padStart(3, '0') + '_' + label;
+  }
+  function calendarFiles(result) {
+    const assigned = new Set(result.slotFam);
+    return result.model.fams.filter((f) => assigned.has(f.idx)).map((f) => ({
+      name: familyFileStem(result, f.idx) + '.ics',
+      data: icsForFamily(result, f.idx)
+    }));
   }
 
   // ---------- ZIP（無圧縮） ----------
@@ -172,14 +218,13 @@
     sheets.forEach((s, i) => files.push({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: sheetXML(s.rows, s.widths) }));
     return zip(files);
   }
+  function scheduleXLSX(result, famIdx = null) {
+    return xlsx([scheduleSheet(result, famIdx)]);
+  }
+  /** 係専用。配布するファイルには scheduleXLSX を使う。 */
   function resultXLSX(result, ex) {
-    ex = ex || T.metrics.explain(result);
-    const sched = [['日付', '曜日', '当番', '開始', '終了', '場所', '担当']];
-    scheduleRows(result).forEach(({ duty: d, names }) => sched.push([d.date, U.WD[U.weekday(d.date)], d.typeName, d.start, d.end, d.place, names.join('・')]));
-    const fam = [['id', '家庭', '回数', '負担', '持ち分', '前年度', '目標との差', '最短間隔(日)', '説明']];
-    ex.forEach((e) => fam.push([e.id, e.name, e.r.slots.length, U.round(e.r.load), U.round(e.r.weight), U.round(e.r.fam.hist), U.round(e.r.diff), e.r.minGap === null ? '' : e.r.minGap, e.text]));
-    return xlsx([{ name: '当番表', rows: sched, widths: [12, 5, 14, 7, 7, 14, 40] }, { name: '家庭別と説明', rows: fam, widths: [7, 12, 6, 6, 7, 7, 9, 10, 90] }]);
+    return xlsx([scheduleSheet(result), familySheet(result, ex)]);
   }
 
-  T.export = { toCSV, parseCSV, scheduleRows, scheduleCSV, familyCSV, FAMILY_HEADER, familiesToCSV, familiesFromCSV, icsForFamily, zip, unzip, crc32, xlsx, resultXLSX };
+  T.export = { toCSV, parseCSV, scheduleRows, scheduleCSV, scheduleXLSX, familyCSV, FAMILY_HEADER, familiesToCSV, familiesFromCSV, icsForFamily, familyFileStem, calendarFiles, zip, unzip, crc32, xlsx, resultXLSX };
 })(globalThis.Toban = globalThis.Toban || {});
