@@ -101,6 +101,14 @@ let chromeInst = null;
 let ws, id = 0; const pending = new Map(); const errors = [], requests = [], violations = [], failed = new Map(), responded = new Set();
 let pageURL = pathToFileURL(html).href;
 const isLocal = (u) => /^(file|blob|data):/.test(u) || (loopback && (u === pageURL || u === new URL('/favicon.ico', pageURL).href));
+// 管理端末の拡張機能が画面に追加するローカル画像は、外部通信と分けて集計する。
+// 配布HTML自体から拡張機能を参照していないことも別途確認する。
+let extensionImages = 0;
+function extensionImage(event) {
+  const req = event.request;
+  return loopback && event.type === 'Image' && req.method === 'GET' && !req.postData &&
+    /^chrome-extension:\/\/[a-p]{32}\/[a-zA-Z0-9_./-]+\.(?:png|svg|webp)$/.test(req.url);
+}
 const external = () => requests.filter((r) => !isLocal(r.url));
 const checks = []; const ok = (name, cond, extra) => { checks.push([name, !!cond, extra]); };
 try {
@@ -120,6 +128,7 @@ try {
     const d = JSON.parse(m.data);
     if (d.id && pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id); return; }
     if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception ? d.params.exceptionDetails.exception.description : d.params.exceptionDetails.text);
+    if (d.method === 'Network.requestWillBeSent' && extensionImage(d.params)) { extensionImages++; return; }
     if (d.method === 'Network.requestWillBeSent') requests.push({ id: d.params.requestId, url: d.params.request.url, method: d.params.request.method, hasBody: !!d.params.request.postData });
     if (d.method === 'Network.loadingFailed') failed.set(d.params.requestId, d.params.blockedReason || d.params.errorText);
     if (d.method === 'Network.responseReceived') responded.add(d.params.requestId);
@@ -334,6 +343,19 @@ try {
   ok('デモを計算しても自動保存した元の内容を上書きしない', (await ev("localStorage.getItem('toban.project.v1')")) === beforeDemo);
   await click('[data-act=enddemo]'); await tab('families');
   ok('デモを閉じると元の名簿に戻る', (await text()).includes('家庭（6）'));
+  const newer = await ev(`(() => {
+    const key = 'toban.project.v1', p = JSON.parse(localStorage.getItem(key));
+    p.name = '別のタブで編集した当番表';
+    localStorage.setItem(key, JSON.stringify(p));
+    return localStorage.getItem(key);
+  })()`);
+  await click('[data-act=addfam]');
+  ok('別のタブの名簿を上書きしない', (await ev("localStorage.getItem('toban.project.v1')")) === newer);
+  ok('古い画面に保存の停止を知らせる', await ev("document.querySelector('#savestate').textContent.includes('別のタブ')"));
+  await tab('home'); await click('[data-act=wipe]');
+  ok('古い画面から新しい当番表を消さない', (await ev("localStorage.getItem('toban.project.v1')")) === newer);
+  if (extensionImages) console.log('端末の拡張機能のローカル画像 ' + extensionImages + ' 件');
+  ok('配布HTMLに拡張機能への参照なし', !/chrome-extension:/i.test(fs.readFileSync(html, 'utf8')));
   // ===== 総括 =====
   const extraExternal = external().filter((r) => !r.url.startsWith('https://example.com/'));
   ok('最後まで、example.com への試験の要求以外に外部への要求は1件もない（全操作・全ダウンロードのあと）', extraExternal.length === 0 && external().every((r) => !responded.has(r.id)), JSON.stringify(extraExternal.map((r) => r.url.slice(0, 60))));

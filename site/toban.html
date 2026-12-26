@@ -1442,10 +1442,37 @@ a { color: var(--acc); }
   const LS_BK = 'toban.lastbackup';
   function lsOK() { try { localStorage.setItem('toban.t', '1'); localStorage.removeItem('toban.t'); return true; } catch (e) { return false; } }
   function persistOn() { try { return localStorage.getItem(LS_ON) !== '0' && lsOK(); } catch (e) { return false; } }
+  let savedProject = null, savedSetting = null, conflict = false, saveFailed = false;
+  function saveStatus() {
+    const el = $('#savestate');
+    if (!el) return;
+    if (conflict) el.textContent = '別のタブで変更があったため保存を止めました。JSONに保存してから再読み込みしてください。';
+    else if (saveFailed) el.textContent = 'この端末に保存できませんでした。JSONに保存してください。';
+    else el.textContent = state.volatile ? 'デモ中は自動保存しません' : persistOn() ? 'このPCに自動保存中' : '自動保存オフ（JSONに保存してください）';
+  }
+  function canUpdate() {
+    if (conflict) return false;
+    try {
+      if (localStorage.getItem(LS_KEY) === savedProject && localStorage.getItem(LS_ON) === savedSetting) return true;
+      conflict = true;
+    } catch (e) { saveFailed = true; }
+    saveStatus();
+    return false;
+  }
+  window.addEventListener('storage', (event) => {
+    if (event.key === LS_KEY || event.key === LS_ON || event.key === null) canUpdate();
+  });
   function persistNow() {
-    if (state.volatile) return; // #demo など、開発用の起動では保存しない
-    try { if (persistOn() && state.project) localStorage.setItem(LS_KEY, JSON.stringify(state.project)); } catch (e) { toast('この端末に保存できませんでした。JSONに保存してください'); }
-    const el = $('#savestate'); if (el) el.textContent = persistOn() ? 'このPCに自動保存中' : '自動保存オフ（JSONに保存してください）';
+    if (state.volatile || !canUpdate()) return;
+    try {
+      if (persistOn() && state.project) {
+        const json = JSON.stringify(state.project);
+        localStorage.setItem(LS_KEY, json);
+        savedProject = json;
+        saveFailed = false;
+      }
+    } catch (e) { saveFailed = true; toast('この端末に保存できませんでした。JSONに保存してください'); }
+    saveStatus();
   }
   /** 家庭・当番・ルール・設定を変えたとき: 作った当番表は古くなるので消す */
   function save() {
@@ -1938,7 +1965,7 @@ ${renderHolidays()}
       state.tab === 'home' ? renderHome() : state.tab === 'families' ? renderFamilies() : state.tab === 'duties' ? renderDuties() : state.tab === 'rules' ? renderRules() : renderResult();
     const demo = $('#demo-note');
     demo.hidden = !state.volatile;
-    const sv = $('#savestate'); if (sv) sv.textContent = state.volatile ? 'デモ中は自動保存しません' : persistOn() ? 'このPCに自動保存中' : '自動保存オフ（JSONに保存してください）';
+    saveStatus();
     renderSheet();
   }
   /** データを開く。保存されていた当番表（schedule）が今の入力と合っていれば、それも戻す */
@@ -2008,11 +2035,34 @@ ${renderHolidays()}
     savejson() {
       if (!state.project) { toast('先にデータを開いてください'); return; }
       const d = new Date(), t = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-      try { if (!state.volatile) localStorage.setItem(LS_BK, t); } catch (e) { /* */ }
+      try { if (!state.volatile && canUpdate()) localStorage.setItem(LS_BK, t); } catch (e) { /* */ }
       download((state.project.name || 'toban') + '.json', JSON.stringify(state.project, null, 1), 'application/json'); if (state.tab === 'home') render();
     },
-    persist(el) { try { if (el.checked) { localStorage.setItem(LS_ON, '1'); persistNow(); } else { localStorage.setItem(LS_ON, '0'); localStorage.removeItem(LS_KEY); } } catch (e) { toast('この環境では保存できません'); } render(); },
-    wipe() { if (!confirm('この端末に保存したデータと、いま開いているデータを消します。よろしいですか？')) return; try { localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_ON); localStorage.removeItem(LS_BK); localStorage.removeItem(T.holidays.LS_HOL); } catch (e) { /* */ } state.project = null; state.result = null; state.beforeDemo = null; state.volatile = false; render(); toast('消しました'); },
+    persist(el) {
+      if (state.volatile || !canUpdate()) { render(); return; }
+      try {
+        const value = el.checked ? '1' : '0';
+        localStorage.setItem(LS_ON, value);
+        savedSetting = value;
+        saveFailed = false;
+        if (el.checked) persistNow();
+        else { localStorage.removeItem(LS_KEY); savedProject = null; }
+      } catch (e) { saveFailed = true; toast('この環境では保存できません'); }
+      render();
+    },
+    wipe() {
+      if (state.volatile) { toast('デモを閉じてから操作してください'); return; }
+      if (!confirm('この端末に保存したデータと、いま開いているデータを消します。よろしいですか？') || !canUpdate()) return;
+      try {
+        localStorage.removeItem(LS_BK);
+        localStorage.removeItem(T.holidays.LS_HOL);
+        localStorage.removeItem(LS_ON); savedSetting = null;
+        localStorage.removeItem(LS_KEY); savedProject = null;
+        saveFailed = false;
+      } catch (e) { toast('消去できませんでした。ブラウザの設定を確認してください'); return; }
+      state.project = null; state.result = null; state.beforeDemo = null; state.volatile = false;
+      render(); toast('消しました');
+    },
     addfam() { const fs = state.project.families; let n = fs.length + 1, id; do { id = 'F' + String(n++).padStart(2, '0'); } while (fs.some((f) => f.id === id)); fs.push({ id, name: '家庭' + fs.length, children: [], tags: [], skills: [], ngWeekdays: [], ngDates: [], volunteer: [] }); save(); render(); const d = document.querySelector('[data-fi="' + (fs.length - 1) + '"]'); if (d) { d.open = true; d.scrollIntoView(); } },
     delfam(el) { const f = state.project.families[+el.dataset.i]; if (!confirm(f.name + ' を削除しますか？')) return; state.project.families.splice(+el.dataset.i, 1); save(); render(); },
     importfam() { pickFile('f-csv'); },
@@ -2117,7 +2167,11 @@ ${renderHolidays()}
   document.addEventListener('input', (e) => { if (e.target.dataset.act === 'famfilter') { state.famFilter = e.target.value; const pos = e.target.selectionStart; render(); const i = $('[data-act=famfilter]'); i.focus(); i.setSelectionRange(pos, pos); } });
 
   // 起動: このPCに保存があれば読み込む。#demo で始めるとデモを開く（開発・スクリーンショット用。保存はしない。&tab= &solve=1 &fam= &edit= も使える）
-  try { if (persistOn()) { const sv = localStorage.getItem(LS_KEY); if (sv) setProject(JSON.parse(sv)); } } catch (e) { state.project = null; }
+  try {
+    savedSetting = localStorage.getItem(LS_ON);
+    savedProject = localStorage.getItem(LS_KEY);
+    if (persistOn() && savedProject) setProject(JSON.parse(savedProject));
+  } catch (e) { state.project = null; saveFailed = true; }
   const h = new URLSearchParams(location.hash.replace(/^#/, ''));
   if (h.has('demo')) openDemo();
   if (h.get('tab')) state.tab = h.get('tab');
