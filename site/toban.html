@@ -549,7 +549,9 @@ a { color: var(--acc); }
     const S = m.slots.length;
     const st = {
       m, slotFam: new Int32Array(S).fill(-1), famSlots: m.fams.map(() => []), onDuty: new Uint8Array(m.F * m.D),
-      load: new Float64Array(m.F)
+      load: new Float64Array(m.F),
+      // prepare で当番番号は日付順。採点や玉突きで使う famSlots の順番は変えない。
+      byDate: m.fams.map(() => [])
     };
     let sumW = 0, sumH = 0;
     m.fams.forEach((f) => { if (f.weight > 0) { sumW += f.weight; sumH += f.histW; } });
@@ -561,39 +563,62 @@ a { color: var(--acc); }
   function assign(st, s, f) {
     const m = st.m, d = m.slots[s].d;
     st.slotFam[s] = f; st.famSlots[f].push(s); st.onDuty[f * m.D + d] = 1; st.load[f] += m.duties[d].burden;
+    const ordered = st.byDate[f];
+    let i = ordered.length;
+    while (i && ordered[i - 1] > d) { ordered[i] = ordered[i - 1]; i--; }
+    ordered[i] = d;
   }
   function unassign(st, s) {
     const m = st.m, f = st.slotFam[s]; if (f < 0) return;
     const d = m.slots[s].d, arr = st.famSlots[f];
     arr.splice(arr.indexOf(s), 1); st.onDuty[f * m.D + d] = 0; st.load[f] -= m.duties[d].burden; st.slotFam[s] = -1;
+    const ordered = st.byDate[f];
+    ordered.splice(ordered.indexOf(d), 1);
   }
 
-  function famDays(st, f) { const m = st.m; return st.famSlots[f].map((s) => m.duties[m.slots[s].d].day).sort((a, b) => a - b); }
+  // a と同じ日に入っている b の枠数。同日の別当番も b 側では一つずつ数える。
+  function sharedDays(st, a, b) {
+    const first = st.byDate[a], second = st.byDate[b], duties = st.m.duties;
+    let i = 0, n = 0;
+    for (const d of second) {
+      const day = duties[d].day;
+      while (i < first.length && duties[first[i]].day < day) i++;
+      if (i === first.length) break;
+      if (duties[first[i]].day === day) n++;
+    }
+    return n;
+  }
 
-  function windowKey(m, d, per) { return per === 'month' ? m.duties[d].date.slice(0, 7) : 'all'; }
+  function yearCount(ordered, rule) {
+    let count = 0;
+    for (const d of ordered) if (rule.duties[d]) count++;
+    return count;
+  }
 
   /** 家庭 f の現在の割り当てが hard の条件をすべて満たすか */
   function famHardOK(st, f) {
     const m = st.m, slots = st.famSlots[f], minGap = m.settings.minGapDays;
-    const seen = new Set();
-    for (const s of slots) { const d = m.slots[s].d; if (!m.elig[f * m.D + d] || seen.has(d)) return false; seen.add(d); }
-    if (slots.length > 1) {
-      const days = famDays(st, f);
-      for (let i = 1; i < days.length; i++) {
-        const g = days[i] - days[i - 1];
-        if (minGap > 0 ? g < minGap : false) return false;
-      }
+    const ordered = st.byDate[f];
+    for (let i = 0; i < ordered.length; i++) {
+      const d = ordered[i];
+      if (!m.elig[f * m.D + d]) return false;
+      if (i === 0) continue;
+      const prev = ordered[i - 1];
+      if (prev === d || (minGap > 0 && m.duties[d].day - m.duties[prev].day < minGap)) return false;
     }
     for (const r of m.maxRules) {
       if (!r.hard || !r.fams.has(f)) continue;
+      if (r.per !== 'month') {
+        if (yearCount(ordered, r) > r.max) return false;
+        continue;
+      }
       const cnt = {};
-      for (const s of slots) { const d = m.slots[s].d; if (!r.duties[d]) continue; const k = windowKey(m, d, r.per); cnt[k] = (cnt[k] || 0) + 1; if (cnt[k] > r.max) return false; }
+      for (const s of slots) { const d = m.slots[s].d; if (!r.duties[d]) continue; const k = m.duties[d].date.slice(0, 7); cnt[k] = (cnt[k] || 0) + 1; if (cnt[k] > r.max) return false; }
     }
     for (const p of m.pairs) {
       if (!p.hard || (p.a !== f && p.b !== f)) continue;
       const other = p.a === f ? p.b : p.a;
-      const od = new Set(famDays(st, other));
-      for (const dd of famDays(st, f)) if (od.has(dd)) return false;
+      if (sharedDays(st, other, f)) return false;
     }
     return true;
   }
@@ -606,13 +631,22 @@ a { color: var(--acc); }
     const slots = st.famSlots[f];
     for (const sl of slots) c += m.pref[f * m.D + m.slots[sl].d];
     if (slots.length > 1 && s.softGapDays > 0) {
-      const days = famDays(st, f);
-      for (let i = 1; i < days.length; i++) { const g = days[i] - days[i - 1]; if (g < s.softGapDays) c += s.gapWeight * (s.softGapDays - g) / s.softGapDays; }
+      const ordered = st.byDate[f];
+      for (let i = 1; i < ordered.length; i++) {
+        const g = m.duties[ordered[i]].day - m.duties[ordered[i - 1]].day;
+        if (g < s.softGapDays) c += s.gapWeight * (s.softGapDays - g) / s.softGapDays;
+      }
     }
     for (const r of m.maxRules) {
       if (r.hard || !r.fams.has(f)) continue;
+      if (r.per !== 'month') {
+        const count = yearCount(st.byDate[f], r);
+        if (count > r.max) c += (count - r.max) * r.weight * 2;
+        continue;
+      }
+      // 月別の加算順も従来どおり、枠を割り当てた順に月を集計する。
       const cnt = {};
-      for (const sl of slots) { const d = m.slots[sl].d; if (r.duties[d]) { const k = windowKey(m, d, r.per); cnt[k] = (cnt[k] || 0) + 1; } }
+      for (const sl of slots) { const d = m.slots[sl].d; if (r.duties[d]) { const k = m.duties[d].date.slice(0, 7); cnt[k] = (cnt[k] || 0) + 1; } }
       for (const k in cnt) if (cnt[k] > r.max) c += (cnt[k] - r.max) * r.weight * 2;
     }
     return c;
@@ -621,9 +655,7 @@ a { color: var(--acc); }
   function pairCost(st, p) {
     if (p.hard) return 0;
     const m = st.m;
-    if (p.mode === 'apart') {
-      const a = new Set(famDays(st, p.a)); let n = 0; for (const d of famDays(st, p.b)) if (a.has(d)) n++; return n * p.weight * 2;
-    }
+    if (p.mode === 'apart') return sharedDays(st, p.a, p.b) * p.weight * 2;
     // together: どちらか一方だけが入っている当番の数
     const da = new Set(st.famSlots[p.a].map((s) => m.slots[s].d)), db = new Set(st.famSlots[p.b].map((s) => m.slots[s].d));
     let n = 0; da.forEach((d) => { if (!db.has(d)) n++; }); db.forEach((d) => { if (!da.has(d)) n++; });
