@@ -1,8 +1,11 @@
 // 配布 zip を展開して、file:// で toban.html をヘッドレス Chrome で実際に操作する確認（CDP直接・依存なし）。
 // 使い方: npm run release && node scripts/e2e.mjs
+// 管理端末が file:// を禁止しているときは --loopback で同じ配布物を 127.0.0.1 から確認できる。
 //  - 日本語・空白を含む場所に展開して file:// で開く（Windows のユーザー名が日本語でも動くことの確認）
 //  - 外部への通信が1件も起きないこと（Network のログ ＋ CSP違反）を確かめる
 //  - 書き出し（xlsx・csv・iCal・zip・JSON）を本当にダウンロードして中身を検査する
+import { createServer } from 'node:http';
+import { pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { createRequire } from 'node:module';
@@ -20,7 +23,14 @@ if (!fs.existsSync(zipPath)) { console.error('先に npm run release を実行�
 const files = T.export.unzip(new Uint8Array(fs.readFileSync(zipPath)));
 for (const [name, text] of Object.entries(files)) { const p = path.join(base, name); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, text); }
 const html = path.join(base, 'toban-v' + ver, 'toban.html');
-const fileURL = new URL('file://' + encodeURI(html)).href;
+// 既定の file:// 確認はそのまま残す。代替モードでは展開したHTMLだけを返す。
+const loopback = process.argv.includes('--loopback');
+const server = loopback ? createServer((req, res) => {
+  if (req.url !== '/toban.html') { res.writeHead(404).end(); return; }
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.end(fs.readFileSync(html));
+}) : null;
+
 const dlDir = path.join(work, 'downloads'); fs.mkdirSync(dlDir);
 // 祝日CSVの試験用ファイル（内閣府の形式。2028年分は試験用に2027年の行の年を替えたもの＝実際の祝日ではない）
 const sjisFixture = path.join(root, 'tests', 'fixtures', 'syukujitsu-2024-2027.sjis.csv');
@@ -89,10 +99,24 @@ function stopChrome(inst) {
 
 let chromeInst = null;
 let ws, id = 0; const pending = new Map(); const errors = [], requests = [], violations = [], failed = new Map(), responded = new Set();
-const isLocal = (u) => /^(file|blob|data):/.test(u);
+let pageURL = pathToFileURL(html).href;
+const isLocal = (u) => /^(file|blob|data):/.test(u) || (loopback && (u === pageURL || u === new URL('/favicon.ico', pageURL).href));
+// 管理端末の拡張機能が画面に追加するローカル画像は、外部通信と分けて集計する。
+// 配布HTML自体から拡張機能を参照していないことも別途確認する。
+let extensionImages = 0;
+function extensionImage(event) {
+  const req = event.request;
+  return loopback && event.type === 'Image' && req.method === 'GET' && !req.postData &&
+    /^chrome-extension:\/\/[a-p]{32}\/[a-zA-Z0-9_./-]+\.(?:png|svg|webp)$/.test(req.url);
+}
 const external = () => requests.filter((r) => !isLocal(r.url));
 const checks = []; const ok = (name, cond, extra) => { checks.push([name, !!cond, extra]); };
 try {
+  if (server) {
+    await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
+    pageURL = 'http://127.0.0.1:' + server.address().port + '/toban.html';
+    console.log('ローカルHTTPでテストします。file:// での動作は未確認です。');
+  }
   chromeInst = await launchChrome();
   const port = chromeInst.port;
   let target;
@@ -104,6 +128,7 @@ try {
     const d = JSON.parse(m.data);
     if (d.id && pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id); return; }
     if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception ? d.params.exceptionDetails.exception.description : d.params.exceptionDetails.text);
+    if (d.method === 'Network.requestWillBeSent' && extensionImage(d.params)) { extensionImages++; return; }
     if (d.method === 'Network.requestWillBeSent') requests.push({ id: d.params.requestId, url: d.params.request.url, method: d.params.request.method, hasBody: !!d.params.request.postData });
     if (d.method === 'Network.loadingFailed') failed.set(d.params.requestId, d.params.blockedReason || d.params.errorText);
     if (d.method === 'Network.responseReceived') responded.add(d.params.requestId);
@@ -113,7 +138,7 @@ try {
   const ev = async (expr) => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); if (r.result.exceptionDetails) throw new Error(expr.slice(0, 120) + ' → ' + JSON.stringify(r.result.exceptionDetails).slice(0, 300)); return r.result.result.value; };
   await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable'); await send('Log.enable');
   await send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: dlDir });
-  const open = async () => { await send('Page.navigate', { url: fileURL }); await sleep(900); await ev(`window.confirm=()=>true; window.print=()=>{window.__printed=(window.__printed||0)+1}; true`); };
+  const open = async () => { const nav = await send('Page.navigate', { url: pageURL }); if (nav.result.errorText) throw new Error('配布HTMLを開けません: ' + nav.result.errorText); await sleep(900); await ev(`window.confirm=()=>true; window.print=()=>{window.__printed=(window.__printed||0)+1}; true`); };
   const click = (sel) => ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)}); if(!e) throw new Error('no ' + ${JSON.stringify(sel)}); e.click(); return true})()`);
   const setVal = (sel, v) => ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)}); e.value=${JSON.stringify(v)}; e.dispatchEvent(new Event('change',{bubbles:true})); return true})()`);
   const text = (sel) => ev(`document.querySelector(${JSON.stringify(sel || 'main')}).textContent`);
@@ -123,7 +148,7 @@ try {
 
   // ===== 1. file:// で開く =====
   await open();
-  ok('file:// で開ける（日本語・空白入りの場所）', (await ev('location.protocol')) === 'file:' && (await text('main')).includes('当番表を、公平に'));
+  ok(loopback ? 'ローカルHTTPで開ける' : 'file:// で開ける（日本語・空白入りの場所）', (await ev('location.href')) === pageURL && (await text('main')).includes('当番表を、公平に'));
   ok('ネットワークなしで画面が出る（JS例外なし）', errors.length === 0, errors[0]);
 
   // ===== 2. 個人情報が外に出ないこと =====
@@ -207,7 +232,10 @@ try {
   await ev(`window.confirm=(m)=>{window.__confirm=m; return true}`);
   await click('[data-act=editapply]'); await sleep(200);
   confirmMsg = await ev('window.__confirm');
-  ok('適用の前に確認が出て、適用すると違反が結果の上に表示され、数字が変わる', /必須の条件に反します/.test(confirmMsg) && /守れていない必須の条件/.test(await text('#viol')) && (await kpi()) !== kpiBefore);
+  ok('適用の前に確認が出て、適用すると違反が詳細に表示され、数字が変わる', /必須の条件に反します/.test(confirmMsg) && /守れていない必須の条件/.test(await text('#viol')) && (await kpi()) !== kpiBefore);
+  await ev(`window.confirm=(m)=>{window.__confirm=m; return false}; true`);
+  await click('[data-act=print]');
+  ok('配布前の違反警告をキャンセルすれば印刷しない', /違反/.test(await ev('window.__confirm')) && !(await ev('window.__printed')));
   // 元に戻す（違反のない候補に戻す）
   const origName = await ev(`(()=>{const b=document.querySelector('button.chip[data-s="${slotMon}"]'); return b.textContent})()`);
   await ev(`document.querySelector('button.chip[data-s="${slotMon}"]').click()`); await sleep(120);
@@ -227,14 +255,20 @@ try {
   ok('手直しで当番表が変わった', edited !== before);
 
   // ===== 5. 書き出し（本当にダウンロードして中身を検査） =====
-  for (const a of ['xlsx', 'csv', 'famcsv', 'icszip']) await click('[data-act=' + a + ']');
+  await ev(`window.confirm=(m)=>{window.__confirm=m; return true}; true`);
+  await click('details.office summary');
+  for (const a of ['xlsx', 'csv', 'famcsv', 'icszip', 'adminxlsx']) await click('[data-act=' + a + ']');
+  ok('係用の資料は保存する前に全家庭分であることを確認', /全家庭/.test(await ev('window.__confirm')));
   await click('[data-act=print]'); ok('印刷（window.print）が呼ばれる', (await ev('window.__printed')) === 1);
   await ev(`document.querySelector('[data-act=icsfam][data-i="0"]').click()`);
   await click('[data-act=savejson]');
-  const fx = await waitFile((f) => f.endsWith('.xlsx')), fc = await waitFile((f) => f === '当番表.csv'), ff = await waitFile((f) => f === '家庭別.csv'), fz = await waitFile((f) => f.endsWith('.zip')), fi = await waitFile((f) => f.endsWith('.ics') && f.includes('佐藤')), fj = await waitFile((f) => f.endsWith('.json'));
-  ok('ダウンロード: xlsx・csv・家庭別csv・iCal zip・家庭のiCal・JSON がPCに保存される', [fx, fc, ff, fz, fi, fj].every(Boolean), JSON.stringify(fs.readdirSync(dlDir)));
+  const admin = await waitFile((f) => f === '係用_当番表と説明.xlsx');
+  const fx = await waitFile((f) => f === '当番表.xlsx'), fc = await waitFile((f) => f === '当番表.csv'), ff = await waitFile((f) => f === '係用_家庭別.csv'), fz = await waitFile((f) => f.endsWith('.zip')), fi = await waitFile((f) => f.endsWith('.ics') && f.includes('佐藤')), fj = await waitFile((f) => f.endsWith('.json'));
+  ok('ダウンロード: xlsx・csv・家庭別csv・iCal zip・家庭のiCal・JSON がPCに保存される', [fx, fc, ff, fz, fi, fj, admin].every(Boolean), JSON.stringify(fs.readdirSync(dlDir)));
   const x = T.export.unzip(new Uint8Array(fs.readFileSync(fx)));
-  ok('xlsx: 2シート、手直し後の担当が入っている', x['xl/workbook.xml'].includes('当番表') && x['xl/workbook.xml'].includes('家庭別と説明') && x['xl/worksheets/sheet1.xml'].includes('旗当番'));
+  ok('配布用Excelには当番表だけがあり、免除情報や負担がない', x['xl/workbook.xml'].includes('当番表') && !x['xl/worksheets/sheet2.xml'] && x['xl/worksheets/sheet1.xml'].includes('旗当番') && !/家庭別と説明|乳幼児|前年度/.test(Object.values(x).join('')));
+  const office = T.export.unzip(new Uint8Array(fs.readFileSync(admin)));
+  ok('係用Excelは2シートで、家庭別の説明は係用のみに入る', office['xl/workbook.xml'].includes('家庭別と説明') && office['xl/worksheets/sheet2.xml'].includes('乳幼児') && fs.readFileSync(ff, 'utf8').includes('乳幼児'));
   const rowsCsv = T.export.parseCSV(fs.readFileSync(fc, 'utf8'));
   ok('CSV: 日程の件数 + 見出し', rowsCsv.length === (await ev(`document.querySelectorAll('tbody tr').length`)) + 1 && rowsCsv[0][0] === '日付');
   const ics = fs.readFileSync(fi, 'utf8');
@@ -245,6 +279,29 @@ try {
   ok('iCal zip: 当番のある家庭ごとに1ファイル', Object.keys(z).length >= 4 && Object.values(z).every((t) => t.startsWith('BEGIN:VCALENDAR')));
   const saved = JSON.parse(fs.readFileSync(fj, 'utf8'));
   ok('JSON保存: 名簿・当番・ルール・当番表（手直しを含む）が入っている', saved.families.length === 6 && saved.rules.length === 1 && saved.schedule && saved.schedule.manual >= 3);
+
+  // 配布用の印刷CSSも確認する。非表示の名簿等は innerText には入らない。
+  const printableText = async () => {
+    await send('Emulation.setEmulatedMedia', { media: 'print' });
+    try { return await ev('document.body.innerText'); }
+    finally { await send('Emulation.setEmulatedMedia', { media: 'screen' }); }
+  };
+  const fullPrint = await printableText();
+  ok('全体印刷に説明・家庭の事情・係用資料が入らない', /旗当番/.test(fullPrint) && !/前年度|係専用|免除|家庭ごとの説明|公平さ/.test(fullPrint));
+  await setVal('#viewfam', '0');
+  const personalPrint = await printableText();
+  ok('個別印刷は同じ当番の他の担当名も除外', personalPrint.includes('佐藤') && !/鈴木|高橋|田中|家庭[0-9]|前年度|免除|公平さ/.test(personalPrint));
+  ok('個別表示では同じ枠の別の担当を操作できない', await ev(`!document.querySelector('.roster .chip') && document.querySelectorAll('.roster tbody tr').length === ${satoSlots}`));
+  await click('[data-act=xlsx]'); await click('[data-act=csv]');
+  const singleX = await waitFile((f) => f.includes('佐藤') && f.endsWith('.xlsx'));
+  const singleC = await waitFile((f) => f.includes('佐藤') && f.endsWith('.csv'));
+  const sx = T.export.unzip(new Uint8Array(fs.readFileSync(singleX)));
+  const sc = T.export.parseCSV(fs.readFileSync(singleC, 'utf8'));
+  ok('個別ExcelとCSVは選択家庭だけの日程と名前', sc.length === satoSlots + 1 && sc.slice(1).every((r) => r.at(-1) === '佐藤') &&
+    (sx['xl/worksheets/sheet1.xml'].match(/<row /g) || []).length === satoSlots + 1 &&
+    !/鈴木|高橋|田中|家庭[0-9]|乳幼児|前年度/.test(Object.values(sx).join('')));
+  await setVal('#viewfam', '');
+  ok('全体に戻ると編集結果が保たれる', (await snapshot()) === edited);
 
   // ===== 6. このPCに保存され、開き直しても残る =====
   await open();
@@ -262,16 +319,43 @@ try {
   await tab('result');
   ok('JSONを読み込むと、同じ当番表（手直し込み）が戻る', (await snapshot()) === edited);
 
+  await tab('home'); await setVal('[data-bind=name]', '担当表（修正版）');
+  await tab('result');
+  ok('表の名前を変えても割り当てや手直しが消えない', (await snapshot()) === edited && (await text('.roster h2')).includes('修正版'));
+  await click('[data-act=fairness]');
+  ok('配布前に公平さや違反の詳細へ移動できる', await ev("document.activeElement.id === 'fairness'"));
+  await setVal('#viewfam', '5');
+
   // ===== 8. 家庭CSVの読み込み =====
   fs.writeFileSync(jsonCsvFam, T.export.familiesToCSV(saved.families));
   await tab('families'); await setFile('#f-csv', jsonCsvFam); await sleep(200);
   ok('家庭CSVを読み込める', (await text()).includes('家庭（6）'));
 
   // ===== 9. デモ =====
+  const beforeDemo = await ev("localStorage.getItem('toban.project.v1')");
   await tab('home'); await click('[data-act=demo]'); await sleep(150); await click('[data-act=solve]'); await sleep(7000);
   ok('デモ（60家庭）で埋まらない枠なし・違反なし', (await ev(`document.querySelectorAll('button.chip.unf').length`)) === 0 && !(await ev(`!!document.querySelector('#viol')`)));
   ok('デモの公平さ（前年度込みの幅）が出る', /前年度込み負担の幅/.test(await text()));
 
+  ok('別の名簿を開いたときに前の家庭を選んだままにしない', await ev("document.querySelector('#viewfam').value === ''"));
+  await setVal('#viewfam', '41'); // デモの完全免除家庭
+  ok('当番ゼロの家庭で全体を出力してしまわない', await ev("['xlsx','csv','print','ics'].every(a => document.querySelector('[data-act='+a+']').disabled) && !document.querySelector('.roster tbody tr')"));
+  ok('デモを計算しても自動保存した元の内容を上書きしない', (await ev("localStorage.getItem('toban.project.v1')")) === beforeDemo);
+  await click('[data-act=enddemo]'); await tab('families');
+  ok('デモを閉じると元の名簿に戻る', (await text()).includes('家庭（6）'));
+  const newer = await ev(`(() => {
+    const key = 'toban.project.v1', p = JSON.parse(localStorage.getItem(key));
+    p.name = '別のタブで編集した当番表';
+    localStorage.setItem(key, JSON.stringify(p));
+    return localStorage.getItem(key);
+  })()`);
+  await click('[data-act=addfam]');
+  ok('別のタブの名簿を上書きしない', (await ev("localStorage.getItem('toban.project.v1')")) === newer);
+  ok('古い画面に保存の停止を知らせる', await ev("document.querySelector('#savestate').textContent.includes('別のタブ')"));
+  await tab('home'); await click('[data-act=wipe]');
+  ok('古い画面から新しい当番表を消さない', (await ev("localStorage.getItem('toban.project.v1')")) === newer);
+  if (extensionImages) console.log('端末の拡張機能のローカル画像 ' + extensionImages + ' 件');
+  ok('配布HTMLに拡張機能への参照なし', !/chrome-extension:/i.test(fs.readFileSync(html, 'utf8')));
   // ===== 総括 =====
   const extraExternal = external().filter((r) => !r.url.startsWith('https://example.com/'));
   ok('最後まで、example.com への試験の要求以外に外部への要求は1件もない（全操作・全ダウンロードのあと）', extraExternal.length === 0 && external().every((r) => !responded.has(r.id)), JSON.stringify(extraExternal.map((r) => r.url.slice(0, 60))));
@@ -282,4 +366,4 @@ try {
 } catch (e) {
   checks.forEach(([n, c, x]) => console.log((c ? 'ok   ' : 'FAIL ') + n + (c || !x ? '' : '  ← ' + x)));
   console.error((e.startup ? '起動できませんでした: ' : '中断: ') + e.message); process.exitCode = 1;
-} finally { try { ws && ws.close(); } catch (e) { /* */ } stopChrome(chromeInst); }
+} finally { try { ws && ws.close(); } catch (e) { /* */ } stopChrome(chromeInst); if (server) server.close(); }

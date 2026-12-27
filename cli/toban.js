@@ -71,17 +71,20 @@ try {
     const it = arg('--iterations') ? +arg('--iterations') : undefined;
     const res = T.solver.solve(proj, { seed, iterations: it });
     const ev = T.metrics.evaluate(res), ex = T.metrics.explain(res, ev);
-    fs.mkdirSync(path.join(out, 'ical'), { recursive: true });
+    const office = path.join(out, '係用');
+    fs.mkdirSync(path.join(office, 'ical'), { recursive: true });
     fs.writeFileSync(path.join(out, '当番表.csv'), T.export.scheduleCSV(res));
-    fs.writeFileSync(path.join(out, '家庭別.csv'), T.export.familyCSV(res, ex));
-    fs.writeFileSync(path.join(out, '当番表.xlsx'), T.export.resultXLSX(res, ex));
-    res.model.fams.forEach((f) => { if (res.slotFam.includes(f.idx)) fs.writeFileSync(path.join(out, 'ical', f.id + '.ics'), T.export.icsForFamily(res, f.idx)); });
+    fs.writeFileSync(path.join(out, '当番表.xlsx'), T.export.scheduleXLSX(res));
+    fs.writeFileSync(path.join(office, '家庭別.csv'), T.export.familyCSV(res, ex));
+    fs.writeFileSync(path.join(office, '当番表と説明.xlsx'), T.export.resultXLSX(res, ex));
+    for (const file of T.export.calendarFiles(res)) fs.writeFileSync(path.join(office, 'ical', file.name), file.data);
     const lines = ['# ' + (proj.name || '当番表') + ' — 公平さの説明', '', '- 枠 ' + ev.summary.slots + '、埋まった枠 ' + ev.summary.filled + '、hard 条件の違反 ' + ev.summary.hardViolations, '- 計算 ' + res.ms + 'ms（seed ' + seed + '）', ''];
     ex.forEach((e) => lines.push('- **' + e.name + '**: ' + e.text));
-    fs.writeFileSync(path.join(out, '説明.md'), lines.join('\n') + '\n');
+    fs.writeFileSync(path.join(office, '説明.md'), lines.join('\n') + '\n');
     console.log(JSON.stringify(ev.summary, null, 1));
     if (res.unfilled.length) console.log('埋まらなかった枠: ' + res.unfilled.length + '（入れる家庭が足りません。NG条件やルールを見直してください）');
     console.log('書き出しました: ' + out + '/');
+    console.log('全体表には担当名が入ります。「係用」フォルダには全家庭の情報が含まれます。フォルダごと配らないでください。');
   } else if (cmd === 'compare') {
     const { rows } = compareTable(readJSON(process.argv[3]), +arg('--seed', 1));
     console.log(mdTable(rows));

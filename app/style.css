@@ -60,10 +60,30 @@ button.chip.sel { background:#fff4c2; border-radius:4px; } button.chip.swp { col
 #sheet { position:fixed; left:0; right:0; bottom:0; z-index:20; display:none; } #sheet.on { display:block; }
 #sheet .sheet { max-width:960px; margin:0 auto; background:#fff; border:1px solid var(--line); border-bottom:0; border-radius:14px 14px 0 0; box-shadow:0 -6px 24px rgba(0,0,0,.18); padding:12px 14px calc(12px + env(safe-area-inset-bottom)); max-height:62vh; overflow:auto; }
 body:has(#sheet.on) .foot { padding-bottom:240px; }
-@media (max-width:520px) { main { padding:8px; } section.card { padding:12px; } .hide-sm { display:none; } th, td { padding:5px 4px; } }
+.delivery-target { display:grid; grid-template-columns:minmax(180px, 1fr) 2fr; gap:10px 20px; align-items:center; background:var(--acc2); padding:12px; border-radius:10px; margin:10px 0 12px; }
+.delivery-target label, .delivery-target b { color:var(--acc); }
+.delivery-target select { min-height:44px; }
+.delivery-target > *, .roster { overflow-wrap:anywhere; min-width:0; }
+.delivery > .row button { min-width:6em; }
+.delivery .office { margin-top:12px; border-top:1px solid var(--line); padding-top:8px; }
+.delivery .office summary { font-size:14px; color:var(--warn); padding:6px 0; cursor:pointer; }
+.btn:disabled { opacity:.5; cursor:default; }
+.mobile-info { display:none; }
+.mobile-info span { display:inline-block; max-width:100%; }
+#fairness { scroll-margin-top:65px; }
+.roster th:first-child, .roster td:first-child { white-space:nowrap; }
+@media screen and (max-width:520px) {
+  main { padding:8px; } section.card { padding:12px; } .hide-sm { display:none; } th, td { padding:5px 4px; }
+  .delivery-target { grid-template-columns:1fr; }
+  .delivery > .row button { flex:1 0 auto; min-width:5em; }
+  .mobile-info { display:block; font-size:12px; color:var(--mute); }
+}
 @media print {
   .top, .tabs, .foot, .noprint, #toast, #sheet { display:none !important; }
-  button.chip { border:0; }
+  button.chip { border:0; background:none !important; color:inherit !important; }
+  .roster .scroll { overflow:visible; }
+  .roster tr { break-inside:avoid; }
+  .roster thead { display:table-header-group; }
   body { background:#fff; font-size:11pt; } main { max-width:none; padding:0; }
   section.card { border:0; padding:0; } .month { break-inside:avoid-page; } .month h3 { position:static; }
 }

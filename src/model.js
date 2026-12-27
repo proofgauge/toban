@@ -56,12 +56,20 @@
       ['start', 'end'].forEach((k) => { if (t[k] && !U.isValidTime(t[k])) errs.push(w + ': 時刻は HH:MM'); });
     });
     const did = new Set();
+    const typesById = new Map(types.filter(Boolean).map((t) => [t.id, t]));
     duties.forEach((d, i) => {
       const w = '当番' + (i + 1) + (d && d.date ? '（' + d.date + '）' : '');
       if (!d || !tid.has(d.type)) errs.push(w + ': 当番の種類「' + (d && d.type) + '」がありません');
       if (!d || !U.isValidDate(d.date)) errs.push(w + ': 日付が正しくありません');
       if (d && d.id) { if (did.has(d.id)) errs.push(w + ': id 重複'); did.add(d.id); }
       if (d && d.slots !== undefined && !(Number.isInteger(d.slots) && d.slots >= 1 && d.slots <= 50)) errs.push(w + ': 人数は1〜50');
+      if (d && typesById.has(d.type)) {
+        const type = typesById.get(d.type);
+        const start = d.start || type.start, end = d.end || type.end;
+        if ((d.start && !U.isValidTime(d.start)) || (d.end && !U.isValidTime(d.end))) errs.push(w + ': 時刻は HH:MM');
+        if (end && !start) errs.push(w + ': 終了時刻を入れる場合は開始時刻も必要です');
+        if (U.isValidTime(start) && U.isValidTime(end) && end <= start) errs.push(w + ': 終了時刻は同日の開始時刻より後にしてください');
+      }
     });
     const s = settingsOf(p);
     if (!['family', 'per_child'].includes(s.siblingMode)) errs.push('設定 siblingMode は family か per_child');
