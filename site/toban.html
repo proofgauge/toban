@@ -1443,18 +1443,21 @@ a { color: var(--acc); }
   function lsOK() { try { localStorage.setItem('toban.t', '1'); localStorage.removeItem('toban.t'); return true; } catch (e) { return false; } }
   function persistOn() { try { return localStorage.getItem(LS_ON) !== '0' && lsOK(); } catch (e) { return false; } }
   let savedProject = null, savedSetting = null, conflict = false, saveFailed = false;
+  let unreadable = false, readVersion = 0;
   function saveStatus() {
     const el = $('#savestate');
     if (!el) return;
     if (conflict) el.textContent = '別のタブで変更があったため保存を止めました。JSONに保存してから再読み込みしてください。';
+    else if (unreadable) el.textContent = '保存済みの当番表を読み込めないため、自動保存を止めました。「はじめに」で元のデータを保存できます。';
     else if (saveFailed) el.textContent = 'この端末に保存できませんでした。JSONに保存してください。';
     else el.textContent = state.volatile ? 'デモ中は自動保存しません' : persistOn() ? 'このPCに自動保存中' : '自動保存オフ（JSONに保存してください）';
   }
-  function canUpdate() {
+  function canUpdate(allowUnreadable = false) {
     if (conflict) return false;
+    if (unreadable && !allowUnreadable) { saveStatus(); return false; }
     try {
       if (localStorage.getItem(LS_KEY) === savedProject && localStorage.getItem(LS_ON) === savedSetting) return true;
-      conflict = true;
+      conflict = true; readVersion++;
     } catch (e) { saveFailed = true; }
     saveStatus();
     return false;
@@ -1502,7 +1505,14 @@ a { color: var(--acc); }
   }
   /** 画面に常にある <input type=file>（#f-json など）を開く。読み込みは change で行う */
   function pickFile(id) { const i = $('#' + id); i.value = ''; i.click(); }
-  function readFile(file, as, cb) { const r = new FileReader(); r.onload = () => cb(r.result, file.name); as === 'text' ? r.readAsText(file, 'utf-8') : r.readAsArrayBuffer(file); }
+  function readFile(file, as, cb) {
+    const request = ++readVersion;
+    const r = new FileReader();
+    r.onload = () => { if (request === readVersion) cb(r.result, file.name); };
+    r.onerror = () => { if (request === readVersion) toast('ファイルを読み込めませんでした。もう一度選んでください'); };
+    if (as === 'text') r.readAsText(file, 'utf-8');
+    else r.readAsArrayBuffer(file);
+  }
   const list = (s) => String(s || '').split(/[,、，;；\s]+/).map((x) => x.trim()).filter(Boolean);
   const typeName = (id) => { const t = (state.project.dutyTypes || []).find((x) => x.id === id); return t ? t.name : id; };
 
@@ -1511,11 +1521,18 @@ a { color: var(--acc); }
     let t = null; try { t = localStorage.getItem(LS_BK); } catch (e) { /* */ }
     if (!lsOK()) return '<br><b class="err">このブラウザでは自動保存できません（プライベートモードなど）。必ずJSONに保存してください。</b>';
     if (!t) return '<br>まだJSONに保存していません。大事なデータは1度保存しておくと安心です。';
-    return '<br>最後にJSONへ保存した日: ' + esc(t) + '。';
+    return '<br>この端末で最後にJSONのダウンロードを始めた日: ' + esc(t) + '。保存先でファイルを確認してください。';
   }
   function renderHome() {
     const p = state.project;
+    const paused = state.volatile || unreadable || conflict;
+    const enabled = !paused && persistOn();
     return `
+${unreadable && !conflict ? `<section class="card noprint" role="alert"><h2>保存済みの当番表を読み込めません</h2>
+  <p>元のデータを守るため自動保存を止めました。まず下のボタンで元のデータをそのまま保存してください。
+  新しく入力した内容は別に「保存」でJSONに残せます。ファイルを確認した後に「このPCに保存したデータを全部消す」で初期化できます。</p>
+  <button class="btn" data-act="recovery">元のデータをそのまま保存する</button>
+</section>` : ''}
 <section class="card">
   <h2>当番表を、公平に・説明できる形で</h2>
   <p>旗当番・資源回収・行事の係などを、家庭ごとの事情（NG曜日、免除・軽減、きょうだい、前年度にやった回数）を考えて自動で割り当てます。結果には「なぜこの家庭がこの回数なのか」の説明が付きます。</p>
@@ -1525,7 +1542,7 @@ a { color: var(--acc); }
     <button class="btn" data-act="open">ファイルから読み込む（JSON）</button>
     <button class="btn" data-act="savejson" ${p ? '' : 'disabled'}>ファイルに保存（JSON）</button>
   </div>
-  <p class="mute small">入力したデータは、このPCのブラウザの中に自動で保存されます。バックアップや別のPCへの引っ越しには「ファイルに保存」でJSONを作り、別のPCで「読み込む」を使います。${backupNote()}</p>
+  <p class="mute small">${enabled && !saveFailed ? 'このPCのブラウザへの自動保存が有効です。' : 'この画面の変更は端末に自動保存されていません。'}「ファイルに保存」でJSONを作り、別のPCでも「読み込む」で開けます。${backupNote()}</p>
   ${p ? `<p class="mute">いま開いているもの: <b>${esc(p.name)}</b>（家庭 ${p.families.length}・当番 ${p.duties.length}・ルール ${(p.rules || []).length}）</p>
   <label>この当番表の名前<input data-bind="name" value="${esc(p.name)}"></label>` : ''}
 </section>
@@ -1547,7 +1564,7 @@ a { color: var(--acc); }
     <li>PTA・子ども会も、名簿を活動に使えば個人情報保護法の「個人情報取扱事業者」に当たります。名簿の利用目的を決めて本人に伝え、データはパスワード等で守ってください（個人情報保護委員会「公立学校とＰＴＡの間で個人情報のやり取りをするためのポイント」）。</li>
   </ul>
   <div class="row noprint">
-    <label class="chk"><input type="checkbox" data-act="persist" ${state.volatile ? 'disabled' : persistOn() ? 'checked' : ''}> このPCのブラウザに自動保存する（共用のPCではオフに）</label>
+    <label class="chk"><input type="checkbox" data-act="persist" ${paused ? 'disabled' : enabled ? 'checked' : ''}> このPCのブラウザに自動保存する（共用のPCではオフに）</label>
     <button class="btn danger small" data-act="wipe">このPCに保存したデータを全部消す</button>
   </div>
 </section>`;
@@ -1969,13 +1986,14 @@ ${renderHolidays()}
     renderSheet();
   }
   /** データを開く。保存されていた当番表（schedule）が今の入力と合っていれば、それも戻す */
-  function setProject(p) {
+  function setProject(p, restoring = false) {
+    readVersion++;
     ensureIds(p); state.viewFam = ''; state.famFilter = ''; state.seed = 1; state.project = p; state.result = null; state.naive = null; state.edit = null; state.pending = null; state.pendingHtml = '';
     if (p.schedule) {
       const r = T.edit.fromSchedule(p, p.schedule);
       if (r) { state.result = r; state.seed = r.seed; recompute(); } else delete p.schedule;
     }
-    persistNow();
+    if (!restoring) persistNow();
   }
 
   // デモの編集中も元のプロジェクトはメモリと保存領域の両方にそのまま残す。
@@ -1984,13 +2002,17 @@ ${renderHolidays()}
     state.volatile = true;
     setProject(T.demo.demoProject());
   }
+  function parseProject(txt) {
+    const p = JSON.parse(txt);
+    const validRows = (list) => Array.isArray(list) && list.every((item) => item && typeof item === 'object' && !Array.isArray(item));
+    if (!p || !['families', 'dutyTypes', 'duties'].every((k) => validRows(p[k])) || !validRows(p.rules || [])) {
+      throw new Error('invalid project');
+    }
+    return p;
+  }
   function openProjectFile(txt) {
     try {
-      const p = JSON.parse(txt);
-      const validRows = (list) => Array.isArray(list) && list.every((item) => item && typeof item === 'object' && !Array.isArray(item));
-      if (!p || !['families', 'dutyTypes', 'duties'].every((k) => validRows(p[k])) || !validRows(p.rules || [])) {
-        throw new Error('invalid project');
-      }
+      const p = parseProject(txt);
       if ((state.project || state.beforeDemo) && !confirm('現在のデータを閉じ、ファイルから読み込みますか？ 自動保存中の表も置き換わります。')) return;
       state.volatile = false; state.beforeDemo = null;
       setProject(p); state.tab = 'home'; render(); toast('読み込みました');
@@ -2021,6 +2043,7 @@ ${renderHolidays()}
       openDemo(); state.tab = 'result'; render(); toast('架空の学校（60家庭）を開きました');
     },
     enddemo() {
+      readVersion++;
       state.volatile = false;
       if (state.beforeDemo) setProject(state.beforeDemo);
       else { state.project = null; state.result = null; state.edit = null; }
@@ -2032,11 +2055,18 @@ ${renderHolidays()}
       setProject(emptyProject()); state.tab = 'families'; render();
     },
     open() { pickFile('f-json'); },
+    recovery() {
+      if (!unreadable || !canUpdate(true)) return;
+      download('当番表_読み込めなかったデータ.txt', savedProject, 'text/plain;charset=utf-8');
+      toast('ダウンロードを始めました。保存先でファイルを確認してください');
+    },
     savejson() {
       if (!state.project) { toast('先にデータを開いてください'); return; }
       const d = new Date(), t = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      download((state.project.name || 'toban') + '.json', JSON.stringify(state.project, null, 1), 'application/json');
       try { if (!state.volatile && canUpdate()) localStorage.setItem(LS_BK, t); } catch (e) { /* */ }
-      download((state.project.name || 'toban') + '.json', JSON.stringify(state.project, null, 1), 'application/json'); if (state.tab === 'home') render();
+      if (state.tab === 'home') render();
+      toast('ダウンロードを始めました。保存先でファイルを確認してください');
     },
     persist(el) {
       if (state.volatile || !canUpdate()) { render(); return; }
@@ -2052,13 +2082,15 @@ ${renderHolidays()}
     },
     wipe() {
       if (state.volatile) { toast('デモを閉じてから操作してください'); return; }
-      if (!confirm('この端末に保存したデータと、いま開いているデータを消します。よろしいですか？') || !canUpdate()) return;
+      const warning = unreadable ? '読み込めなかった元のデータも消えます。必要な控えを保存してから進めてください。\n' : '';
+      if (!confirm(warning + 'この端末に保存したデータと、いま開いているデータを消します。よろしいですか？') || !canUpdate(true)) return;
+      readVersion++;
       try {
         localStorage.removeItem(LS_BK);
         localStorage.removeItem(T.holidays.LS_HOL);
         localStorage.removeItem(LS_ON); savedSetting = null;
         localStorage.removeItem(LS_KEY); savedProject = null;
-        saveFailed = false;
+        saveFailed = false; unreadable = false;
       } catch (e) { toast('消去できませんでした。ブラウザの設定を確認してください'); return; }
       state.project = null; state.result = null; state.beforeDemo = null; state.volatile = false;
       render(); toast('消しました');
@@ -2170,8 +2202,15 @@ ${renderHolidays()}
   try {
     savedSetting = localStorage.getItem(LS_ON);
     savedProject = localStorage.getItem(LS_KEY);
-    if (persistOn() && savedProject) setProject(JSON.parse(savedProject));
-  } catch (e) { state.project = null; saveFailed = true; }
+    if (savedProject !== null) {
+      const p = parseProject(savedProject);
+      // 空き容量がなくても、読み込みだけなら可能。起動時には書き戻さない。
+      if (savedSetting !== '0') setProject(p, true);
+    }
+  } catch (e) {
+    state.project = null; state.result = null;
+    unreadable = savedProject !== null; saveFailed = true;
+  }
   const h = new URLSearchParams(location.hash.replace(/^#/, ''));
   if (h.has('demo')) openDemo();
   if (h.get('tab')) state.tab = h.get('tab');
